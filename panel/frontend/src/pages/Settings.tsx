@@ -3616,7 +3616,7 @@ function VulnScannerSettings({ setMessage }: { setMessage: (m: { text: string; t
                 <option key={t.value} value={t.value}>{t.label}</option>
               ))}
             </select>
-            <p className="text-[10px] text-dark-300 mt-2">At most one alert per target a day. Accepted CVEs never alert.</p>
+            <p className="text-[10px] text-dark-300 mt-2">At most one message per server a day, and one at once for a CVE known to be exploited. Accepted CVEs never alert.</p>
           </div>
         </div>
       </div>

@@ -9,7 +9,8 @@
 #   §B  the threshold: KEV, or critical/high with a fix; `critical_any` adds
 #       unfixed criticals; an active exception never counts. One SQL predicate
 #       for "active exception", shared by the sweeper and the routes.
-#   §C  the alert: one per target and per 24 hours, through try_fire_alert
+#   §C  the alert: exploited CVEs at once through try_fire_alert, the rest in
+#       one message per server and per 24 hours (send_digest)
 #       (never an incident), marked notified only when recorded, resolved for
 #       every user holding it once nothing is above the threshold, never able
 #       to fail the merge or the pass.
@@ -124,7 +125,8 @@ TESTS=$(awk '/^#\[cfg\(test\)\]/{i=1} i{print}' "$SWEEPER")
 MISSING_T=""
 for t in threshold_default_is_kev_or_fixable_critical_high threshold_critical_any_adds_unfixed_criticals_only \
          threshold_never_counts_an_excepted_cve candidates_skip_notified_and_below_threshold_and_sort_kev_first \
-         alert_window_is_24_hours alert_text_lists_twenty_lines_then_the_rest alert_text_warning_singular_clipped_and_without_markup; do
+         alert_window_is_24_hours alert_text_lists_twenty_lines_then_the_rest alert_text_warning_singular_clipped_and_without_markup \
+         digest_of_one_target_reads_like_its_alert digest_groups_targets_and_stays_short; do
   grep -qE "fn $t\(" <<< "$TESTS" || MISSING_T="$MISSING_T $t"
 done
 if [ -z "$MISSING_T" ]; then
@@ -143,12 +145,15 @@ else
   bad "C1-control evaluate_alert_inner body extracted - $(lines "$EVAL") lines (the extractor broke)"
 fi
 
-if grep -qE 'if !candidates\.is_empty\(\) && alert_due\(target\.alerted_at, Utc::now\(\)\) \{' <<< "$EVAL" \
+DIGEST=$(body "$SWEEPER" '^async fn send_digest_inner\(')
+if grep -qE 'candidates\.retain\(\|f\| f\.kev\);' <<< "$EVAL" && ! grep -qE 'alert_due' <<< "$EVAL" \
+   && grep -qE 'if !alert_due\(last, Utc::now\(\)\) \{' <<< "$DIGEST" \
+   && grep -qE "severity = 'warning'" <<< "$(const_of "$SWEEPER" LAST_DIGEST_SQL)" \
    && grep -qE 'const ALERT_WINDOW_HOURS: i64 = 24;' "$SWEEPER" \
    && grep -qE 'now - at > chrono::Duration::hours\(ALERT_WINDOW_HOURS\)' <<< "$(body "$SWEEPER" '^pub fn alert_due\(')"; then
-  ok "C2 at most one alert per target and per 24 hours (alerted_at), only when there are candidates"
+  ok "C2 exploited CVEs go out at once, never held by the window; the rest at most once per server and per 24 hours"
 else
-  bad "C2 the fire must be gated on candidates and alert_due(alerted_at) with a 24-hour window"
+  bad "C2 evaluate_alert_inner must keep KEV only and no window, send_digest_inner must be gated on alert_due with a 24-hour window"
 fi
 
 FIRE=$(perl -0777 -ne 'while (/notifications::try_fire_alert\s*(\((?:[^()]++|(?1))*\))/gs) { my $c = $1; $c =~ s/\s+/ /g; print "$c\n"; }' <<< "$EVAL")
@@ -223,10 +228,24 @@ fi
 RUN=$(body "$SWEEPER" '^pub async fn run\(')
 SWEEP=$(body "$SWEEPER" '^async fn sweep_server\(')
 if grep -qE 'resolve_orphan_alerts\(&pool\)\.await;' <<< "$RUN" \
-   && grep -qE 'catch_up_alerts\(pool, server_id\)\.await;' <<< "$SWEEP"; then
-  ok "C11 alerts of removed targets are resolved each pass; alerts held by the window catch up without waiting a day"
+   && grep -qE 'send_digest\(&pool, member\.id\)\.await;' <<< "$RUN" \
+   && ! grep -qE 'send_digest' <<< "$SWEEP"; then
+  ok "C11 alerts of removed targets are resolved each pass; the summary goes out after every pass, a failed one included"
 else
-  bad "C11 run must call resolve_orphan_alerts and sweep_server catch_up_alerts"
+  bad "C11 run must call resolve_orphan_alerts and, outside sweep_server, send_digest"
+fi
+
+COMMIT=$(grep -nE 'tx\.commit\(\)' <<< "$DIGEST" | head -1 | cut -d: -f1)
+DREC=$(grep -nE 'RECORD_ALERT_SQL' <<< "$DIGEST" | head -1 | cut -d: -f1)
+DMARK=$(grep -nE 'MARK_NOTIFIED_SQL' <<< "$DIGEST" | head -1 | cut -d: -f1)
+DPAGE=$(grep -nE 'notifications::page_alert\(' <<< "$DIGEST" | head -1 | cut -d: -f1)
+if [ -n "$DREC" ] && [ -n "$DMARK" ] && [ -n "$COMMIT" ] && [ -n "$DPAGE" ] \
+   && [ "$DREC" -lt "$DMARK" ] && [ "$DMARK" -lt "$COMMIT" ] && [ "$COMMIT" -lt "$DPAGE" ] \
+   && grep -qE 'is_alert_enabled\(' <<< "$DIGEST" && grep -qE 'recorded\.contains' <<< "$DIGEST" \
+   && grep -qE 'alert_state_key\(t\.id\)' <<< "$DIGEST"; then
+  ok "C13 the summary records one row per target, marks it notified in the same transaction, then sends one message"
+else
+  bad "C13 summary order broken - record=${DREC:-none} mark=${DMARK:-none} commit=${COMMIT:-none} page=${DPAGE:-none}"
 fi
 
 ORPH=$(body "$SWEEPER" '^async fn resolve_orphan_alerts\(')

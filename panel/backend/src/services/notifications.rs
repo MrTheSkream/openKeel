@@ -1397,6 +1397,24 @@ pub async fn try_fire_alert(
     .await
     .map_err(|e| format!("Failed to record alert: {e}"))?;
 
+    page_alert(pool, user_id, server_id, alert_type, severity, title, message).await;
+    Ok(true)
+}
+
+/// Announce an alert that is already recorded: the bell of the administrators,
+/// then the user's channels or the first step of their escalation policy.
+///
+/// Apart from `try_fire_alert` for the one caller that records several rows and
+/// announces them together (the daily vulnerability summary).
+pub async fn page_alert(
+    pool: &PgPool,
+    user_id: Uuid,
+    server_id: Option<Uuid>,
+    alert_type: &str,
+    severity: &str,
+    title: &str,
+    message: &str,
+) {
     // Also store in panel notification center (bell icon) - notify all admins
     notify_panel(pool, None, title, message, severity, "alert", Some("/monitoring?tab=alerts")).await;
 
@@ -1406,10 +1424,11 @@ pub async fn try_fire_alert(
     let html = format!(
         "<div style=\"font-family:sans-serif;max-width:600px;margin:0 auto\">\
          <h2 style=\"color:{}\">{title}</h2>\
-         <p>{message}</p>\
+         <p>{}</p>\
          <p style=\"color:#6b7280;font-size:14px\">Time: {}</p>\
          </div>",
         severity_color(severity),
+        message.replace('\n', "<br>"),
         chrono::Utc::now().format("%Y-%m-%d %H:%M:%S UTC"),
     );
     // Phase 4 W2 + W3: attach runbook to the notification payload.
@@ -1438,7 +1457,7 @@ pub async fn try_fire_alert(
                 runbook_url.as_deref(),
             )
             .await;
-            return Ok(true);
+            return;
         }
         tracing::warn!(
             "Alert rule references escalation_policy {pid} with empty/invalid steps - falling back to default channel fan-out"
@@ -1460,8 +1479,6 @@ pub async fn try_fire_alert(
         runbook_url.as_deref(),
     )
     .await;
-
-    Ok(true)
 }
 
 /// Insert notification into the panel notification center (bell icon).

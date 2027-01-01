@@ -298,31 +298,40 @@ pub async fn trigger_scan(
         tracing::error!("Failed to resolve acknowledged security alerts: {e}");
     }
 
-    // Create alerts for critical/warning findings
-    if critical > 0 || warning > 0 {
-        let severity = if critical > 0 { "critical" } else { "warning" };
-        let alert_title = format!(
-            "Security scan: {} critical, {} warning findings",
-            critical, warning
+    // Create alerts for critical/warning findings, counted like the scheduled scan
+    {
+        let images_covered = crate::services::vuln_sweeper::covers_server(&state.db, server_id).await;
+        let (critical, warning) = crate::services::security_scanner::alert_counts(
+            critical,
+            warning,
+            findings.map_or(&[][..], |f| f.as_slice()),
+            images_covered,
         );
-        let alert_message = format!(
-            "A security scan completed with {} total findings ({} critical, {} warning). \
-             Review the scan results in the Security section.",
-            total, critical, warning
-        );
+        if critical > 0 || warning > 0 {
+            let severity = if critical > 0 { "critical" } else { "warning" };
+            let alert_title = format!(
+                "Security scan: {} critical, {} warning findings",
+                critical, warning
+            );
+            let alert_message = format!(
+                "A security scan completed with {} total findings ({} critical, {} warning). \
+                 Review the scan results in the Security section.",
+                total, critical, warning
+            );
 
-        notifications::fire_alert(
-            &state.db,
-            claims.sub,
-            Some(server_id),
-            None,
-            "security",
-            "",
-            severity,
-            &alert_title,
-            &alert_message,
-        )
-        .await;
+            notifications::fire_alert(
+                &state.db,
+                claims.sub,
+                Some(server_id),
+                None,
+                "security",
+                "",
+                severity,
+                &alert_title,
+                &alert_message,
+            )
+            .await;
+        }
     }
 
     Ok(Json(serde_json::json!({

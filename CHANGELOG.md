@@ -8,6 +8,11 @@ its version 2.242.1.
 
 - An [online demo](https://mrtheskream.github.io/openKeel/) of the whole interface, with invented data.
 - The Servers page showed `&middot;` in front of the agent version.
+- **Fewer alert emails.** An unacknowledged security scan alert is repeated once a day, no longer
+  every 30 minutes. It no longer counts image vulnerabilities, which the vulnerability scanner
+  already announces.
+- New vulnerabilities come in one message a day per server instead of one per application. Those
+  known to be exploited are still sent at once.
 
 ## [3.1.0-rc.15] - 2027-01-01
 
