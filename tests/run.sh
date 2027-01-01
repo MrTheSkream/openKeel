@@ -44,6 +44,8 @@ for r in "$OUT"/*.res; do
     if [ "$(cat "$r")" = fail ]; then
         failed=$((failed + 1))
         echo "== $(basename "$r" .res) failed"
+        # The failing arms first: a long suite pushes them out of the tail.
+        grep -E '✗|FATAL' "${r%.res}.log"
         tail -n 40 "${r%.res}.log"
     fi
 done

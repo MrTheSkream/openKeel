@@ -177,8 +177,11 @@ fi
 # idiom is DETECTED even though it is not RECOGNISED, which is exactly the case
 # the paren-anchored sweep got wrong: it could only find what it already knew to
 # look for, so its blind spot was invisible in its own output.
-SIGS=$(awk '/^pub async fn /{c=1} c{print} /^\) ->/{c=0}' $(find "$ROUTES" -name '*.rs') 2>/dev/null)
+SIGS=$(awk 'FNR==1{c=0} /^pub async fn /{c=1} c{print} /^\) ->/{c=0}' $(find "$ROUTES" -name '*.rs' | sort) 2>/dev/null)
+# A signature written on one line leaves the capture open: without the reset it
+# ran into the next file, and the verdict followed the order find lists them in.
 UNCLASSIFIED=$(awk '
+  FNR==1             { c=0 }
   /^pub async fn /   { fn=$4; sub(/\(.*/,"",fn); sig=""; c=1 }
   c                  { sig = sig $0 "\n" }
   /^\) ->/           {
@@ -187,7 +190,7 @@ UNCLASSIFIED=$(awk '
         sig !~ /AdminUser\(/ &&
         sig !~ /_[a-z_]+: AdminUser/) print fn
   }
-' $(find "$ROUTES" -name '*.rs') 2>/dev/null | tr '\n' ' ' | sed 's/ $//')
+' $(find "$ROUTES" -name '*.rs' | sort) 2>/dev/null | tr '\n' ' ' | sed 's/ $//')
 
 if [ -z "$UNCLASSIFIED" ]; then
   ok  "A3 every signature naming the admin extractor uses one of the two enumerated spellings - a census covering both covers all of them"

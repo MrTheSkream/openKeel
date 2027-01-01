@@ -9,8 +9,11 @@ concurrency:
   group: checks-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  # In a container, as root: the agent runs as root and some of its tests change
+  # file owners. The runner also ships an old nginx, which changes what it writes.
   rust:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
+    container: rust:1.100.0-bookworm
     strategy:
       fail-fast: false
       matrix:
@@ -20,10 +23,9 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: |
-            ~/.cargo/registry
+            /usr/local/cargo/registry
             panel/${{ matrix.crate }}/target
           key: ${{ matrix.crate }}-${{ hashFiles(format('panel/{0}/Cargo.lock', matrix.crate)) }}
-      - run: rustup toolchain install 1.100.0 --profile minimal && rustup default 1.100.0
       - run: cargo test --locked --manifest-path panel/${{ matrix.crate }}/Cargo.toml
   interface:
     runs-on: ubuntu-24.04
@@ -40,9 +42,15 @@ jobs:
         working-directory: panel/frontend
   suites:
     runs-on: ubuntu-24.04
+    container: ubuntu:24.04
     steps:
+      - run: >-
+          apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y
+          nginx-light jq ripgrep bubblewrap git openssl curl python3 nodejs npm
+          sudo file xxd unzip zip rsync iproute2 procps bc perl ca-certificates
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y nginx-light jq ripgrep bubblewrap
+      # The checkout belongs to another user than the container's root.
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - run: bash tests/run.sh
   secrets:
     runs-on: ubuntu-24.04

@@ -53,6 +53,8 @@ bash tests/run.sh                                      # the shell suites that n
 
 `tests/run.sh` reads the source and runs the scripts on temporary folders. Suites that need a real panel are left out, as are the ones listed in `tests/known-stale.txt`: they describe code that has moved since and wait to be rewritten.
 
+Some tests change file owners and need root. Run them in a container, as `.github/workflows/checks.yml` does.
+
 GitHub runs all of this on every push.
 
 ## Rules worth knowing
