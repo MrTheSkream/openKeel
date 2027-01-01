@@ -36,6 +36,9 @@ function read(path: string, q: URLSearchParams): unknown {
   }
   if (path === "/alerts" && q.get("status")) return rows("/alerts").filter((a) => a.status === q.get("status"));
   if (path === "/status-page/public") return statusPage();
+  if (path === "/auth/export-my-data" || path === "/telemetry/export") return { note: "Invented data: there is nothing to export." };
+  const runbook = path.match(/^\/alerts\/runbooks\/(.+)$/);
+  if (runbook) return rows("/alerts/runbooks").find((r) => r.alert_type === runbook[1]);
   return store[path];
 }
 

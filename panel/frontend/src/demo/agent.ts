@@ -194,6 +194,7 @@ export function agentGet(path: string, q: URLSearchParams, sites: Site[], zones:
       "wordpress/plugins": () => plugins.map(([name, title, version], i) => ({ name, title, version, status: "active", update: i === 2 ? "available" : "none" })),
       "wordpress/themes": () => [{ name: "example", title: "Example", status: "active", version: "3.2", update: "none" }],
       "wordpress/security-check": () => ({ checks: [["wp_config", "wp-config.php is not readable by others"], ["file_edit", "The file editor is off"], ["xmlrpc", "XML-RPC is blocked"], ["debug", "Debug mode is off"]].map(([name, label]) => ({ name, label, status: "pass", auto_fixable: false })) }),
+      "wordpress/hardening-history": () => [],
       files: () => files(q.get("path") ?? "/"), "files/read": () => ({ content: "# Demo file\nThis text is invented.\n" }),
     };
     return sub[m[2]]?.();
