@@ -136,6 +136,20 @@ else
   bad "A7 the scheduled twin (run_scan) still resolves - control failed, A2-A5 may be vacuous"
 fi
 
+# A8: image vulnerabilities belong to the CVE scanner's alert, not to this one,
+# and only where that scanner works. Both paths must count alike.
+for pair in "TRIGGER:the manual scan" "RUNSCAN:the scheduled scan"; do
+  B8=${pair%%:*}; B8=${!B8}
+  COUNT_LINE=$(grep -nE 'alert_counts\(' <<< "$B8" | head -1 | cut -d: -f1)
+  GATE_LINE=$(grep -nE 'if critical > 0 \|\| warning > 0' <<< "$B8" | head -1 | cut -d: -f1)
+  if [ -n "$COUNT_LINE" ] && [ -n "$GATE_LINE" ] && [ "$COUNT_LINE" -lt "$GATE_LINE" ] \
+     && grep -qE 'vuln_sweeper::covers_server\(' <<< "$B8"; then
+    ok "A8 ${pair#*:} leaves image vulnerabilities to the CVE scanner where it works"
+  else
+    bad "A8 ${pair#*:} must run alert_counts with covers_server before deciding to alert"
+  fi
+done
+
 echo
 echo "== §B  an image vulnerability scan pages an admin, and clears when fixed =="
 

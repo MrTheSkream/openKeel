@@ -292,8 +292,23 @@ async fn run_scan(pool: &PgPool, member: &FleetMember, jwt_secret: &str) {
     .await;
 
     // Send alerts if critical or warning findings
+    let images_covered = crate::services::vuln_sweeper::covers_server(pool, member.id).await;
+    let found = critical + warning;
+    let (critical, warning) =
+        alert_counts(critical, warning, findings.map_or(&[][..], |f| f.as_slice()), images_covered);
     if critical > 0 || warning > 0 {
         send_scan_alerts(pool, member, critical, warning, total).await;
+    } else if found > 0 {
+        notifications::notify_panel(
+            pool,
+            None,
+            "Security scan: vulnerable images only",
+            &format!("{found} image(s) with known vulnerabilities on {}, nothing else to report", member.name),
+            "info",
+            "security",
+            Some("/security"),
+        )
+        .await;
     } else {
         // Clean scan - notify panel
         notifications::notify_panel(
@@ -1705,6 +1720,26 @@ async fn renew_docker_app_certificate(pool: &PgPool, member: &FleetMember, domai
     true
 }
 
+/// Critical and warning findings, as the scan alert counts them.
+///
+/// The CVE scanner already announces image vulnerabilities, once each. Counting
+/// them here too raised a second alert every week, critical this time, that
+/// repeated for an official image nobody could fix. They stay in the scan's
+/// results. `images_covered` is false where that scanner is off or not working:
+/// then this alert is the only one that mentions them.
+pub(crate) fn alert_counts(critical: i32, warning: i32, findings: &[serde_json::Value], images_covered: bool) -> (i32, i32) {
+    if !images_covered {
+        return (critical, warning);
+    }
+    let images = |severity: &str| {
+        findings
+            .iter()
+            .filter(|f| f["check_type"] == "container_vuln" && f["severity"] == severity)
+            .count() as i32
+    };
+    (critical - images("critical"), warning - images("warning"))
+}
+
 async fn send_scan_alerts(pool: &PgPool, member: &FleetMember, critical: i32, warning: i32, total: i32) {
     // Get admin users to create alerts for
     let admins: Vec<(uuid::Uuid, String)> =
@@ -1740,6 +1775,28 @@ async fn send_scan_alerts(pool: &PgPool, member: &FleetMember, critical: i32, wa
             &message,
         )
         .await;
+    }
+}
+
+#[cfg(test)]
+mod alert_counts_tests {
+    use super::alert_counts;
+    use serde_json::json;
+
+    #[test]
+    fn image_vulnerabilities_are_left_to_the_cve_scanner() {
+        let findings = [
+            json!({"check_type": "container_vuln", "severity": "critical"}),
+            json!({"check_type": "container_vuln", "severity": "warning"}),
+            json!({"check_type": "malware", "severity": "critical"}),
+            json!({"check_type": "open_port", "severity": "warning"}),
+            json!({"check_type": "open_port", "severity": "info"}),
+        ];
+        // One modified file is counted by the caller, outside the agent's findings.
+        assert_eq!(alert_counts(2, 3, &findings, true), (1, 2));
+        assert_eq!(alert_counts(2, 3, &findings, false), (2, 3), "the CVE scanner does not run there");
+        assert_eq!(alert_counts(1, 1, &findings[..2], true), (0, 0));
+        assert_eq!(alert_counts(0, 1, &[], true), (0, 1));
     }
 }
 

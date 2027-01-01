@@ -2192,10 +2192,25 @@ fn escalation_decision(
     }
 }
 
-/// Whether an alert with no escalation policy is re-paged on the default
-/// 30-minute cadence. Only criticals are; everything else is notified once.
-fn default_cadence_repages(severity: &str) -> bool {
-    severity == "critical"
+/// How an alert with no escalation policy repeats: `(first, every)`, the
+/// minutes before the first re-page and between two re-pages. `None`: notified
+/// once, on fire. Only criticals repeat.
+///
+/// A `security` alert sums up a scan that runs once a week. Nothing about it
+/// changes from one half-hour to the next, so it is a daily reminder.
+fn default_cadence(alert_type: &str, severity: &str) -> Option<(i64, i64)> {
+    match (severity, alert_type) {
+        ("critical", "security") => Some((24 * 60, 24 * 60)),
+        ("critical", _) => Some((15, 30)),
+        _ => None,
+    }
+}
+
+/// Whether that cadence is due, from the minutes since the alert was created
+/// and since it was last re-paged.
+fn default_cadence_due(alert_type: &str, severity: &str, age: i64, since_escalated: Option<i64>) -> bool {
+    default_cadence(alert_type, severity)
+        .is_some_and(|(first, every)| age >= first && since_escalated.is_none_or(|m| m >= every))
 }
 
 /// Re-notify for unacknowledged firing alerts.
@@ -2203,7 +2218,8 @@ fn default_cadence_repages(severity: &str) -> bool {
 /// Phase 4 W3: two paths.
 /// - When the owning `alert_rules` row has `escalation_policy_id IS NULL`, the
 ///   default cadence applies: re-page every 30 min for CRITICAL alerts older
-///   than 15 min; other severities are notified once, on fire. The W3 ship also
+///   than 15 min (once a day for a security scan, see `default_cadence`);
+///   other severities are notified once, on fire. The W3 ship also
 ///   folds in the W2 runbook payload here
 ///   - bare `send_notification` was leaving the runbook excerpt + URL out of
 ///   escalation pages even though `try_fire_alert` carried them on the
@@ -2250,9 +2266,10 @@ async fn check_escalations(pool: &PgPool) {
     // indefinitely. Rows never paged sort by age, and a brand-new row is not
     // eligible for 15 minutes anyway, by which point it competes on equal terms.
     //
-    // Non-critical rows with no policy never page (`default_cadence_repages`), so
+    // Non-critical rows with no policy never page (`default_cadence`), so
     // they are left out here: never stamped, they would otherwise pin the head of
-    // the window and starve criticals. The subquery resolves the policy like
+    // the window and starve criticals. A security scan waiting for its daily
+    // reminder is left out for the same reason. The subquery resolves the policy like
     // `get_user_policy_id`: the server's own rule wins even when its policy is
     // NULL, and the global rule applies only when there is none.
     const ESCALATION_SWEEP_LIMIT: i64 = 500;
@@ -2263,7 +2280,8 @@ async fn check_escalations(pool: &PgPool) {
          FROM alerts \
          WHERE status = 'firing' AND acknowledged_at IS NULL \
            AND created_at > NOW() - INTERVAL '7 days' \
-           AND (severity = 'critical' OR ( \
+           AND ((severity = 'critical' AND (alert_type <> 'security' \
+                 OR COALESCE(escalated_at, created_at) <= NOW() - INTERVAL '24 hours')) OR ( \
                 SELECT r.escalation_policy_id FROM alert_rules r \
                 WHERE r.user_id = alerts.user_id \
                   AND (r.server_id = alerts.server_id OR r.server_id IS NULL) \
@@ -2377,18 +2395,10 @@ async fn check_escalations(pool: &PgPool) {
                 // branch below is unchanged. The sweep query already leaves
                 // these rows out; this is the rule itself. No page was sent, so
                 // the paged-at stamp is left alone.
-                if !default_cadence_repages(&row.severity) {
+                let age = (now - row.created_at).num_minutes();
+                let since_escalated = row.escalated_at.map(|e| (now - e).num_minutes());
+                if !default_cadence_due(&row.alert_type, &row.severity, age, since_escalated) {
                     continue;
-                }
-                // Pre-W3 default cadence: 15 min unack threshold, 30 min re-page.
-                let age = now - row.created_at;
-                if age < chrono::Duration::minutes(15) {
-                    continue;
-                }
-                if let Some(escalated_at) = row.escalated_at {
-                    if now - escalated_at < chrono::Duration::minutes(30) {
-                        continue;
-                    }
                 }
 
                 // Fan out via the alert owner's channels - same audience as
@@ -2611,10 +2621,28 @@ mod tests {
     /// vuln-scan finding) must not re-page every 30 minutes until acknowledged.
     #[test]
     fn default_cadence_repages_criticals_only() {
-        assert!(default_cadence_repages("critical"));
-        assert!(!default_cadence_repages("warning"));
-        assert!(!default_cadence_repages("info"));
-        assert!(!default_cadence_repages(""));
+        for severity in ["warning", "info", ""] {
+            assert!(!default_cadence_due("disk", severity, 10_000, None), "{severity}");
+            assert!(!default_cadence_due("security", severity, 10_000, None), "{severity}");
+        }
+        assert!(!default_cadence_due("disk", "critical", 14, None), "too young to page");
+        assert!(default_cadence_due("disk", "critical", 15, None));
+        assert!(!default_cadence_due("disk", "critical", 60, Some(29)));
+        assert!(default_cadence_due("disk", "critical", 60, Some(30)));
+    }
+
+    /// The weekly scan's critical used to send about 45 e-mails a day for a week.
+    #[test]
+    fn a_security_scan_repeats_once_a_day() {
+        assert!(!default_cadence_due("security", "critical", 15, None), "no reminder right after the alert");
+        assert!(!default_cadence_due("security", "critical", 24 * 60 - 1, None));
+        assert!(default_cadence_due("security", "critical", 24 * 60, None));
+        assert!(!default_cadence_due("security", "critical", 48 * 60, Some(30)));
+        assert!(default_cadence_due("security", "critical", 48 * 60, Some(24 * 60)));
+        // An exploited CVE or malware found by the antivirus keeps the short cadence.
+        for t in ["vuln_scan", "malware"] {
+            assert!(default_cadence_due(t, "critical", 60, Some(30)), "{t}");
+        }
     }
 
     fn ts(minutes_ago: i64) -> chrono::DateTime<chrono::Utc> {

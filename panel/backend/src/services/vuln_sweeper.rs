@@ -1010,7 +1010,6 @@ async fn sweep_server(
     let targets = load_targets(pool, server_id).await?;
     let ids = select_match(&targets, full, checked.flatten());
     match_targets(pool, server_id, agent, &ids, shutdown).await?;
-    catch_up_alerts(pool, server_id).await;
 
     match db_error {
         Some(e) => Err(PassError::Failed(format!("database update failed: {e}"))),
@@ -1049,6 +1048,7 @@ pub async fn run(pool: PgPool, agents: AgentRegistry, mut shutdown_rx: Receiver<
                         record_server_error(&pool, member.id, Some(&e)).await;
                     }
                 }
+                send_digest(&pool, member.id).await;
             }
             resolve_orphan_alerts(&pool).await;
         }
@@ -1108,17 +1108,19 @@ async fn scan_target_inner(
 
 // ── Alerts (batch 2) ────────────────────────────────────────────────────
 //
-// After every `ok` merge of a target, the open CVEs above the threshold that
-// have no active exception and were never notified are grouped into ONE
-// `vuln_scan` alert for that target, at most once per 24 hours. The alert is
-// resolved once the target has no open CVE above the threshold left (outside
-// exceptions). A plain alert row: never an incident, so it never blocks a
+// An open CVE above the threshold, with no active exception, is announced once:
+// - actively exploited: a critical `vuln_scan` alert for its target, right after
+//   the merge that found it;
+// - otherwise: a warning recorded for its target, and ONE message per server and
+//   per 24 hours for all of them (`send_digest`, at the end of a pass).
+// A target's alert is resolved once it has no open CVE above the threshold left
+// (outside exceptions). A plain alert row: never an incident, so it never blocks a
 // deployment. An alert failure is logged and never fails the merge or the pass.
 
 pub const ALERT_TYPE: &str = "vuln_scan";
 pub const SETTING_ALERT_MIN: &str = "vuln_alert_min";
 const ALERT_KEY_PREFIX: &str = "vuln:";
-/// At most one alert per target in this window.
+/// At most one summary per server in this window.
 const ALERT_WINDOW_HOURS: i64 = 24;
 /// Lines listed in one alert message before "... and <k> more".
 const ALERT_MAX_LINES: usize = 20;
@@ -1234,9 +1236,9 @@ pub fn still_above_threshold(rows: &[AlertFinding], min: AlertMin) -> bool {
     rows.iter().any(|f| above_threshold(f, min))
 }
 
-/// True when the target may raise an alert now: never alerted, or more than 24 hours ago.
-pub fn alert_due(alerted_at: Option<DateTime<Utc>>, now: DateTime<Utc>) -> bool {
-    alerted_at.is_none_or(|at| now - at > chrono::Duration::hours(ALERT_WINDOW_HOURS))
+/// True when a server's summary may go now: none yet, or more than 24 hours ago.
+pub fn alert_due(last_digest: Option<DateTime<Utc>>, now: DateTime<Utc>) -> bool {
+    last_digest.is_none_or(|at| now - at > chrono::Duration::hours(ALERT_WINDOW_HOURS))
 }
 
 /// Text taken from an SBOM goes into an HTML e-mail as is (`try_fire_alert`
@@ -1272,6 +1274,35 @@ pub fn alert_text(target_ref: &str, candidates: &[&AlertFinding]) -> (&'static s
     (severity, title, lines.join("\n"))
 }
 
+/// `(title, message)` of a server's summary: the title and lines of the alert
+/// itself for one target, otherwise each target's name over its lines. The list
+/// is capped like a single alert (chat channels refuse long messages).
+pub fn digest_text(targets: &[(&str, Vec<&AlertFinding>)]) -> (String, String) {
+    if let [(target_ref, findings)] = targets {
+        let (_, title, message) = alert_text(target_ref, findings);
+        return (title, message);
+    }
+    let total: usize = targets.iter().map(|(_, f)| f.len()).sum();
+    let title = clip(&format!("{total} new vulnerabilities on {} targets", targets.len()), W_ALERT_TITLE);
+    let mut lines: Vec<String> = Vec::new();
+    let mut listed = 0usize;
+    for (target_ref, findings) in targets {
+        // A name needs room for at least one line under it.
+        if lines.len() + 2 > ALERT_MAX_LINES {
+            break;
+        }
+        lines.push(format!("{}:", clip(&plain(target_ref), W_ALERT_TITLE)));
+        for f in findings.iter().take(ALERT_MAX_LINES - lines.len()) {
+            lines.push(format!("- {}", alert_line(f)));
+            listed += 1;
+        }
+    }
+    if listed < total {
+        lines.push(format!("... and {} more", total - listed));
+    }
+    (title, lines.join("\n"))
+}
+
 /// Administrators, plus the owner of the target's site when it is not one.
 pub fn alert_recipients(admins: &[Uuid], site_owner: Option<Uuid>) -> Vec<Uuid> {
     let mut out = admins.to_vec();
@@ -1290,11 +1321,10 @@ struct AlertTarget {
     #[sqlx(rename = "ref")]
     ref_: String,
     site_id: Option<Uuid>,
-    alerted_at: Option<DateTime<Utc>>,
     site_owner: Option<Uuid>,
 }
 
-const ALERT_TARGET_SQL: &str = "SELECT t.server_id, t.kind, t.ref, t.site_id, t.alerted_at, s.user_id AS site_owner \
+const ALERT_TARGET_SQL: &str = "SELECT t.server_id, t.kind, t.ref, t.site_id, s.user_id AS site_owner \
      FROM vuln_targets t LEFT JOIN sites s ON s.id = t.site_id WHERE t.id = $1";
 
 const ALERT_ADMINS_SQL: &str = "SELECT id FROM users WHERE role = 'admin'";
@@ -1325,15 +1355,31 @@ const ORPHAN_ALERTS_SQL: &str = "SELECT DISTINCT a.user_id, a.server_id, a.state
      WHERE a.alert_type = $1 AND a.status = 'firing' AND NOT EXISTS \
      (SELECT 1 FROM vuln_targets t WHERE $2::text || t.id::text = a.state_key)";
 
-/// Targets alerted between one and two windows ago that still hold
-/// un-notified open findings: what the 24-hour window held back at the last
-/// merge. Older ones were re-evaluated by a later daily merge already.
-const ALERT_PENDING_TARGETS_SQL: &str = "SELECT t.id FROM vuln_targets t \
-     WHERE t.server_id = $1 AND t.alerted_at IS NOT NULL \
-     AND t.alerted_at <= now() - make_interval(hours => $2::int) \
-     AND t.alerted_at > now() - make_interval(hours => 2 * $2::int) \
-     AND EXISTS (SELECT 1 FROM vuln_findings f \
-     WHERE f.target_id = t.id AND f.resolved_at IS NULL AND f.notified = FALSE)";
+/// When the server's last summary was recorded. Read from the alerts, which
+/// outlive a target: a deployment replaces its image's target. Exploited CVEs
+/// are `critical` rows and do not count.
+const LAST_DIGEST_SQL: &str = "SELECT MAX(created_at) FROM alerts \
+     WHERE alert_type = $1 AND server_id = $2 AND severity = 'warning'";
+
+/// Targets of the server holding open findings nobody was told about.
+const PENDING_TARGETS_SQL: &str = "SELECT t.id FROM vuln_targets t WHERE t.server_id = $1 AND EXISTS \
+     (SELECT 1 FROM vuln_findings f WHERE f.target_id = t.id AND f.resolved_at IS NULL AND f.notified = FALSE) \
+     ORDER BY t.kind, t.ref";
+
+const RECORD_ALERT_SQL: &str = "INSERT INTO alerts \
+     (user_id, server_id, site_id, alert_type, state_key, severity, title, message) \
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)";
+
+/// A pass of the CVE scanner succeeded on the server in the last three days.
+const COVERED_SQL: &str = "SELECT EXISTS (SELECT 1 FROM vuln_server_state \
+     WHERE server_id = $1 AND last_match_at > now() - INTERVAL '3 days')";
+
+/// True when this scanner announces the server's image vulnerabilities, so the
+/// security scan need not. False when in doubt (off, never ran, database error).
+pub async fn covers_server(pool: &PgPool, server_id: Uuid) -> bool {
+    get_setting_bool(pool, SETTING_ENABLED, true).await
+        && sqlx::query_scalar::<_, bool>(COVERED_SQL).bind(server_id).fetch_one(pool).await.unwrap_or(false)
+}
 
 async fn load_alert_findings(pool: &PgPool, target_id: Uuid) -> Result<Vec<AlertFinding>, sqlx::Error> {
     sqlx::query_as(&format!(
@@ -1380,9 +1426,12 @@ async fn evaluate_alert_inner(pool: &PgPool, target_id: Uuid) -> Result<(), sqlx
     };
     let min = alert_min(pool).await;
     let rows = load_alert_findings(pool, target_id).await?;
-    let candidates = alert_candidates(&rows, min);
+    // Only what is actively exploited goes out now, whatever was sent before.
+    // The rest waits for the server's summary (`send_digest`).
+    let mut candidates = alert_candidates(&rows, min);
+    candidates.retain(|f| f.kev);
 
-    if !candidates.is_empty() && alert_due(target.alerted_at, Utc::now()) {
+    if !candidates.is_empty() {
         let admins: Vec<Uuid> = sqlx::query_scalar(ALERT_ADMINS_SQL).fetch_all(pool).await?;
         let owner = if target.kind == "site" { target.site_owner } else { None };
         let recipients = alert_recipients(&admins, owner);
@@ -1453,23 +1502,114 @@ pub async fn resolve_target_alert_if_clear(pool: &PgPool, target_id: Uuid) {
     }
 }
 
-/// End of a pass: targets of the server with findings still waiting for an
-/// alert (held by the 24-hour window when the previous merge came a little
-/// early) get their alert as soon as the window has passed, instead of
-/// waiting for the next day's merge.
-async fn catch_up_alerts(pool: &PgPool, server_id: Uuid) {
-    match sqlx::query_scalar::<_, Uuid>(ALERT_PENDING_TARGETS_SQL)
-        .bind(server_id)
-        .bind(ALERT_WINDOW_HOURS as i32)
-        .fetch_all(pool)
-        .await
-    {
-        Ok(ids) => {
-            for id in ids {
-                evaluate_target_alert(pool, id).await;
+/// A target of the summary: what to announce, and to whom.
+struct DigestTarget {
+    id: Uuid,
+    target: AlertTarget,
+    rows: Vec<AlertFinding>,
+}
+
+async fn send_digest_inner(pool: &PgPool, server_id: Uuid) -> Result<(), sqlx::Error> {
+    let last: Option<DateTime<Utc>> =
+        sqlx::query_scalar(LAST_DIGEST_SQL).bind(ALERT_TYPE).bind(server_id).fetch_one(pool).await?;
+    if !alert_due(last, Utc::now()) {
+        return Ok(());
+    }
+    let min = alert_min(pool).await;
+    let pending: Vec<Uuid> = sqlx::query_scalar(PENDING_TARGETS_SQL).bind(server_id).fetch_all(pool).await?;
+    let mut targets: Vec<DigestTarget> = Vec::new();
+    for id in pending {
+        let Some(target) =
+            sqlx::query_as::<_, AlertTarget>(ALERT_TARGET_SQL).bind(id).fetch_optional(pool).await?
+        else {
+            continue;
+        };
+        let rows = load_alert_findings(pool, id).await?;
+        // An exploited CVE still pending could not be recorded after its merge:
+        // it stays out of a mere summary and is tried again on its own.
+        if rows.iter().any(|f| f.kev && !f.notified && above_threshold(f, min)) {
+            evaluate_target_alert(pool, id).await;
+        }
+        let rows: Vec<AlertFinding> = rows.into_iter().filter(|f| !f.kev).collect();
+        if !alert_candidates(&rows, min).is_empty() {
+            targets.push(DigestTarget { id, target, rows });
+        }
+    }
+    if targets.is_empty() {
+        return Ok(());
+    }
+
+    let admins: Vec<Uuid> = sqlx::query_scalar(ALERT_ADMINS_SQL).fetch_all(pool).await?;
+    let mut by_user: Vec<(Uuid, Vec<&DigestTarget>)> = Vec::new();
+    for t in &targets {
+        let owner = if t.target.kind == "site" { t.target.site_owner } else { None };
+        for user_id in alert_recipients(&admins, owner) {
+            match by_user.iter_mut().find(|(u, _)| *u == user_id) {
+                Some((_, list)) => list.push(t),
+                None => by_user.push((user_id, vec![t])),
             }
         }
-        Err(e) => tracing::warn!("CVE scanner: pending alerts of server {server_id} not checked: {e}"),
+    }
+    // A user who switched this alert type off gets neither a row nor a message.
+    let mut recipients = Vec::new();
+    for (user_id, list) in by_user {
+        if crate::services::notifications::is_alert_enabled(pool, user_id, Some(server_id), ALERT_TYPE).await {
+            recipients.push((user_id, list));
+        }
+    }
+
+    // One row per target and user, so each target's alert still resolves on its
+    // own. Recorded and marked as notified together, before anything is sent: a
+    // failure leaves everything pending for the next pass, never a repeat.
+    let mut tx = pool.begin().await?;
+    let mut recorded: HashSet<Uuid> = HashSet::new();
+    for (user_id, list) in &recipients {
+        for t in list {
+            let (_, title, message) = alert_text(&t.target.ref_, &alert_candidates(&t.rows, min));
+            sqlx::query(RECORD_ALERT_SQL)
+                .bind(user_id)
+                .bind(server_id)
+                .bind(t.target.site_id)
+                .bind(ALERT_TYPE)
+                .bind(alert_state_key(t.id))
+                .bind("warning")
+                .bind(&title)
+                .bind(&message)
+                .execute(&mut *tx)
+                .await?;
+            recorded.insert(t.id);
+        }
+    }
+    for t in targets.iter().filter(|t| recorded.contains(&t.id)) {
+        let ids: Vec<Uuid> = alert_candidates(&t.rows, min).iter().map(|f| f.id).collect();
+        sqlx::query(MARK_NOTIFIED_SQL).bind(t.id).bind(&ids).execute(&mut *tx).await?;
+        sqlx::query(TARGET_ALERTED_SQL).bind(t.id).execute(&mut *tx).await?;
+    }
+    tx.commit().await?;
+
+    for (user_id, list) in &recipients {
+        let parts: Vec<(&str, Vec<&AlertFinding>)> =
+            list.iter().map(|t| (t.target.ref_.as_str(), alert_candidates(&t.rows, min))).collect();
+        let (title, message) = digest_text(&parts);
+        crate::services::notifications::page_alert(
+            pool,
+            *user_id,
+            Some(server_id),
+            ALERT_TYPE,
+            "warning",
+            &title,
+            &message,
+        )
+        .await;
+    }
+    Ok(())
+}
+
+/// End of a pass, even a failed one: one message for the new CVEs of all the
+/// server's targets, at most once per 24 hours. Never fails: errors are logged.
+async fn send_digest(pool: &PgPool, server_id: Uuid) {
+    if let Err(e) = send_digest_inner(pool, server_id).await {
+        tracing::warn!("CVE scanner: summary of server {server_id} not sent: {e}");
     }
 }
 
@@ -1938,6 +2078,40 @@ mod tests {
         let long_ref = "r".repeat(512);
         let (_, title, _) = alert_text(&long_ref, &[&f]);
         assert_eq!(title.chars().count(), W_ALERT_TITLE);
+    }
+
+    #[test]
+    fn digest_of_one_target_reads_like_its_alert() {
+        let f = af(1, "high", false, "fixed");
+        let (_, title, message) = alert_text("a.example", &[&f]);
+        assert_eq!(digest_text(&[("a.example", vec![&f])]), (title, message));
+    }
+
+    #[test]
+    fn digest_groups_targets_and_stays_short() {
+        let rows: Vec<AlertFinding> = (1..=30).map(|n| af(n, "high", false, "fixed")).collect();
+        let (title, message) = digest_text(&[("a", vec![&rows[0]]), ("<b>", vec![&rows[1], &rows[2]])]);
+        assert_eq!(title, "3 new vulnerabilities on 2 targets");
+        assert_eq!(
+            message.lines().collect::<Vec<_>>(),
+            [
+                "a:",
+                "- CVE-2026-0001 pkg 1.0 (high)",
+                "b:",
+                "- CVE-2026-0002 pkg 1.0 (high)",
+                "- CVE-2026-0003 pkg 1.0 (high)"
+            ]
+        );
+        // 30 targets with one CVE each: ten fit, and the rest is counted.
+        let many: Vec<(&str, Vec<&AlertFinding>)> = rows.iter().map(|f| ("t", vec![f])).collect();
+        let (title, message) = digest_text(&many);
+        assert_eq!(title, "30 new vulnerabilities on 30 targets");
+        assert_eq!(message.lines().count(), ALERT_MAX_LINES + 1);
+        assert!(message.ends_with("... and 20 more"));
+        // One long target first: the next one is counted, not named alone.
+        let (_, message) = digest_text(&[("a", rows[..25].iter().collect()), ("b", vec![&rows[25]])]);
+        assert_eq!(message.lines().count(), ALERT_MAX_LINES + 1);
+        assert!(message.ends_with("... and 7 more"));
     }
 
     #[test]
