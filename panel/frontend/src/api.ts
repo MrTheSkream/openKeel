@@ -104,7 +104,7 @@ async function request<T = unknown>(
     // offline whenever it refused a request (issues #90, #91, #92), and did
     // the same for a Stripe or Cloudflare failure that never involved it.
     if ((data as { code?: string }).code === "agent_unreachable") {
-      message = "Agent offline - the CyberHunter - Panel agent is not responding.";
+      message = "Agent offline - the openKeel agent is not responding.";
     }
     throw new ApiError(
       res.status,

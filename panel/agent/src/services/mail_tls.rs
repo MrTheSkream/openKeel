@@ -1,5 +1,4 @@
 //! `mail.<d>` certificates presented by SNI (Postfix + Dovecot), and port 465.
-//! Design: conception/14-certificats-mail-sni.md (D2, D6, D7, D8).
 //!
 //! The panel certificate stays the default one (no SNI, unknown name); this
 //! module only adds per-name overrides. No key is ever logged.
@@ -122,7 +121,7 @@ pub fn render_postfix_sni(entries: &[SniEntry]) -> Option<String> {
     if entries.is_empty() {
         return None;
     }
-    let mut out = String::from("# Managed by CyberHunter - Panel (mail.<domain> SNI). Do not edit.\n");
+    let mut out = String::from("# Managed by openKeel (mail.<domain> SNI). Do not edit.\n");
     out.push_str(&state_line(entries));
     for e in entries {
         out.push_str(&format!("{} {} {}\n", e.host, e.key_path, e.chain_path));
@@ -135,7 +134,7 @@ pub fn render_dovecot_sni(entries: &[SniEntry], v24: bool) -> Option<String> {
     if entries.is_empty() {
         return None;
     }
-    let mut out = String::from("# Managed by CyberHunter - Panel (mail.<domain> SNI). Do not edit.\n");
+    let mut out = String::from("# Managed by openKeel (mail.<domain> SNI). Do not edit.\n");
     out.push_str(&state_line(entries));
     for e in entries {
         out.push_str(&format!("local_name {} {{\n", e.host));

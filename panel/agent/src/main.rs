@@ -439,7 +439,7 @@ async fn main() {
     }
 
     tracing::info!(
-        "CyberHunter - Panel Agent v{} listening on {SOCKET_PATH}",
+        "openKeel Agent v{} listening on {SOCKET_PATH}",
         env!("CARGO_PKG_VERSION")
     );
 
@@ -450,7 +450,7 @@ async fn main() {
         tracing::error!("Agent server error: {e}");
     }
 
-    tracing::info!("CyberHunter - Panel Agent shut down gracefully");
+    tracing::info!("openKeel Agent shut down gracefully");
 }
 
 async fn shutdown_signal() {

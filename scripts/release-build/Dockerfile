@@ -1,4 +1,4 @@
-# CyberHunter - Panel release build image.
+# openKeel release build image.
 #
 # Release binaries are compiled on the OLDEST glibc we support (Ubuntu 22.04,
 # glibc 2.35), so they run on Ubuntu 22.04+ and Debian 12+ by construction.
@@ -9,12 +9,12 @@
 # `docker buildx imagetools inspect ubuntu:22.04` when this file was written.
 # The Rust toolchain is pinned to an exact version.
 #
-# Bump the org.cyberhunter.release-build label whenever this file (or one of
+# Bump the org.openkeel.release-build label whenever this file (or one of
 # the two scripts copied below) changes: scripts/release.sh rebuilds the image
 # only when that number changes.
 FROM ubuntu:22.04@sha256:9abcaffc92a5279fff3a6a41635c0800ea33e528425fb389658806476e7defde
 
-LABEL org.cyberhunter.release-build="1"
+LABEL org.openkeel.release-build="1"
 
 ARG RUST_TOOLCHAIN=1.100.0
 ENV DEBIAN_FRONTEND=noninteractive \

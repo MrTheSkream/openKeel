@@ -444,7 +444,7 @@ pub async fn register_begin(
 
     let options = PublicKeyCredentialCreationOptions {
         rp: RelyingParty {
-            name: "CyberHunter - Panel".to_string(),
+            name: "openKeel".to_string(),
             id: rp_id,
         },
         user: PublicKeyUser {

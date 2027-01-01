@@ -505,7 +505,7 @@ pub async fn view_shared(
     let html = format!(
         r#"<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CyberHunter - Panel - Shared Terminal Output</title>
+<title>openKeel - Shared Terminal Output</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -544,7 +544,7 @@ pre::-webkit-scrollbar-thumb:hover{{background:#585b70}}
 <div class="container">
   <div class="header">
     <div class="brand">
-      <span class="brand-name">CyberHunter - Panel</span>
+      <span class="brand-name">openKeel</span>
       <span class="badge">Read-Only Snapshot</span>
     </div>
     <div class="actions">
@@ -559,7 +559,7 @@ pre::-webkit-scrollbar-thumb:hover{{background:#585b70}}
     </div>
     <pre id="output">{escaped}</pre>
   </div>
-  <div class="footer">Shared via CyberHunter - Panel - self-hosted server management</div>
+  <div class="footer">Shared via openKeel - self-hosted server management</div>
 </div>
 <div class="toast" id="toast">Copied to clipboard</div>
 <script>

@@ -1164,7 +1164,7 @@ pub(crate) async fn renew_for_site(
             return Err(err(
                 StatusCode::UNPROCESSABLE_ENTITY,
                 &format!(
-                    "The certificate on {} was not issued by CyberHunter - Panel (issuer: {}). CyberHunter - Panel \
+                    "The certificate on {} was not issued by openKeel (issuer: {}). openKeel \
                      renews only the Let's Encrypt certificates it issued itself, and renewing \
                      this one would replace it. Install a replacement under the site's SSL tab \
                      instead, or renew it wherever it was issued.",

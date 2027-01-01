@@ -1,6 +1,6 @@
 //! Per-site PHP-FPM pool driven by the panel's "PHP settings" card.
 //!
-//! Contract: `conception/02-php-contrats.md` §A1. The panel sends every
+//! The panel sends every
 //! effective value (defaults included) in [`PhpPool`]; the agent knows no PHP
 //! defaults of its own. When `SiteConfig.php_pool` is absent the legacy writer
 //! (`services::nginx::write_php_pool_config`) runs instead, byte-for-byte as

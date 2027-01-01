@@ -1706,7 +1706,7 @@ mod tests {
     }
 }
 
-// ── DNS backups from the Backup Orchestrator (lot 3) ────────────────────
+// ── DNS backups from the Backup Orchestrator (batch 3) ────────────────────
 
 #[derive(sqlx::FromRow)]
 struct DnsBackupRef {

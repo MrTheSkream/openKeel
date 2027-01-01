@@ -2636,9 +2636,9 @@ server {").unwrap();
             assert!(out.contains(&format!("map $upstream_http_{upstream} ${var} {{")), "{var}");
             assert!(out.contains(&format!(" ${var} always;")), "{var}");
         }
-        // Le nom ne recopie plus le domaine : il tient dans une case de 64 octets.
+        // The name no longer copies the domain: it fits in a 64-byte bucket.
         assert!(!out.contains("ch_sec_pp_my_app_example_com"));
-        // Domaine long : même nom dans le map et dans add_header, avec et sans SSL.
+        // Long domain: same name in the map and in add_header, with and without SSL.
         let long = "long-demo-site.apps.example-host.test";
         let var = crate::services::vhost_extras::permissions_variable(long);
         for ssl in [false, true] {

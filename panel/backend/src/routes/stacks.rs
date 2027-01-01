@@ -1444,7 +1444,7 @@ pub async fn renew_ssl(
         return Err(err(
             StatusCode::UNPROCESSABLE_ENTITY,
             &format!(
-                "{domain} is served in '{mode}' mode, not ACME. CyberHunter - Panel reissues only the \
+                "{domain} is served in '{mode}' mode, not ACME. openKeel reissues only the \
                  Let's Encrypt certificates it obtains itself - a registered certificate is \
                  replaced from the Certificates page, and a stack with no TLS has nothing to \
                  renew."
@@ -1472,7 +1472,7 @@ pub async fn renew_ssl(
         return Err(err(
             StatusCode::UNPROCESSABLE_ENTITY,
             &format!(
-                "The certificate on {domain} was not issued by CyberHunter - Panel (issuer: {issuer}). \
+                "The certificate on {domain} was not issued by openKeel (issuer: {issuer}). \
                  Reissuing would replace it with a Let's Encrypt certificate. Renew it wherever \
                  it was issued, or install a replacement under Certificates."
             ),

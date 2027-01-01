@@ -21,7 +21,7 @@ pub const HTPASSWD_DIR: &str = "/etc/nginx/htpasswd";
 
 /// First line of every auth file this agent writes.
 pub const AUTH_HEADER: &str =
-    "# Password protection - managed by CyberHunter - Panel. Do not edit by hand.";
+    "# Password protection - managed by openKeel. Do not edit by hand.";
 
 pub fn redirects_file(domain: &str) -> String {
     format!("{REDIRECTS_DIR}/{domain}.conf")

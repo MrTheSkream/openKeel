@@ -3,7 +3,7 @@
     {
       "name": "DS_PROMETHEUS",
       "label": "Prometheus",
-      "description": "Prometheus instance scraping CyberHunter - Panel's /api/metrics endpoint.",
+      "description": "Prometheus instance scraping openKeel's /api/metrics endpoint.",
       "type": "datasource",
       "pluginId": "prometheus",
       "pluginName": "Prometheus"
@@ -30,15 +30,15 @@
       }
     ]
   },
-  "description": "Fleet-wide overview of CyberHunter - Panel-managed servers, sites, GPUs, and alerts. Backed by the /api/metrics scrape endpoint. See docs/guides/prometheus.md for setup.",
+  "description": "Fleet-wide overview of openKeel-managed servers, sites, GPUs, and alerts. Backed by the /api/metrics scrape endpoint. See docs/guides/prometheus.md for setup.",
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
   "id": null,
   "links": [
     {
-      "title": "CyberHunter - Panel",
-      "url": "https://dockpanel.dev",
+      "title": "openKeel",
+      "url": "https://github.com/MrTheSkream/openKeel",
       "type": "link",
       "icon": "external link",
       "targetBlank": true
@@ -767,7 +767,7 @@
   "time": { "from": "now-1h", "to": "now" },
   "timepicker": {},
   "timezone": "browser",
-  "title": "CyberHunter - Panel - Fleet Overview",
+  "title": "openKeel - Fleet Overview",
   "uid": "dockpanel-fleet",
   "version": 1,
   "weekStart": ""

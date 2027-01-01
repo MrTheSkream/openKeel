@@ -11,7 +11,7 @@
 //!   2. Create a persistent snapshot via [`super::panel_snapshot`].
 //!   3. Shell out to the `update.sh` **of that verified release**, with
 //!      `INSTALL_FROM_RELEASE=1`, `DOCKPANEL_VERSION=<tag>` and
-//!      `CYBERHUNTER_RELEASE_DIR=<release dir>`: the script installs files that
+//!      `OPENKEEL_RELEASE_DIR=<release dir>`: the script installs files that
 //!      were already verified, and re-checks only their SHA-256.
 //!   4. Track state in two places:
 //!      - In-process `Arc<RwLock<UpdateState>>` for fast guards against
@@ -637,7 +637,7 @@ async fn run_panel_update(
         // re-added at this boundary (it was once passed bare, and every
         // self-update aborted before any binary was swapped).
         .env("DOCKPANEL_VERSION", &tag)
-        .env("CYBERHUNTER_RELEASE_DIR", &release_dir)
+        .env("OPENKEEL_RELEASE_DIR", &release_dir)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .stdin(Stdio::null());

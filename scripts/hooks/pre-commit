@@ -1,5 +1,5 @@
 #!/bin/bash
-# CyberHunter - Panel pre-commit hook: scan for infrastructure leaks
+# openKeel pre-commit hook: scan for infrastructure leaks
 # This catches real IPs, hostnames, passwords, and tokens before they enter the repo.
 #
 # TWO RULES THIS FILE LEARNED THE HARD WAY (s336):

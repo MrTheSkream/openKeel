@@ -1818,7 +1818,7 @@ async fn clear_blue_leftover(docker: &Docker, blue_name: &str) -> Result<(), Str
     let owner = ownership::blue_leftover(info.config.as_ref().and_then(|c| c.labels.as_ref()));
     if !owner.may_delete() {
         return Err(format!(
-            "A container named {blue_name} exists and is not managed by CyberHunter - Panel ({owner:?}); \
+            "A container named {blue_name} exists and is not managed by openKeel ({owner:?}); \
              refusing to force-remove it to make room for a blue-green swap"
         ));
     }
@@ -2428,7 +2428,7 @@ pub async fn nixpacks_build(
 }
 
 #[cfg(test)]
-mod git_deploy_recette_tests {
+mod git_deploy_acceptance_tests {
     use super::*;
     use std::path::{Path, PathBuf};
     use std::process::Command;

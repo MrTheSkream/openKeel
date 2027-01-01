@@ -453,7 +453,7 @@ pub async fn test_webhook(
         "timestamp": timestamp,
         "delivery_id": delivery_id,
         "data": {
-            "message": "This is a test event from CyberHunter - Panel.",
+            "message": "This is a test event from openKeel.",
             "extension": name,
             "triggered_by": claims.email,
         },

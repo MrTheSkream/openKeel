@@ -4987,7 +4987,7 @@ async fn blue_green_update(
         );
         if !owner.may_delete() {
             return Err(format!(
-                "A container named {new_name} exists and is not managed by CyberHunter - Panel \
+                "A container named {new_name} exists and is not managed by openKeel \
                  ({owner:?}); refusing to force-remove it to make room for a blue-green swap"
             ));
         }

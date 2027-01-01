@@ -1,4 +1,4 @@
-//! `/api/recovery-access`: "Accès de récupération" - the restricted account an
+//! `/api/recovery-access`: "Recovery access" - the restricted account an
 //! external NAS (Synology Active Backup for Business) uses to PULL backups of
 //! this server over SSH/rsync, read-only, in a bubblewrap jail.
 //!
@@ -10,8 +10,8 @@
 //! of the response comes from it.
 //!
 //! The password is passed straight through to the agent: never stored, never
-//! logged, never written to the audit trail. Refusals are `{"error": "<French
-//! sentence>"}`; agent 4xx answers are relayed with their status and sentence
+//! logged, never written to the audit trail. Refusals are `{"error":
+//! "<sentence>"}`; agent 4xx answers are relayed with their status and sentence
 //! by `agent_error` (400 invalid value, 409 state conflict, 422 configuration
 //! refused by sshd/visudo with the previous files restored).
 
@@ -43,7 +43,7 @@ const RESERVED_USERNAMES: &[&str] = &[
     "proxy", "www-data", "backup", "list", "irc", "gnats", "nobody", "nogroup", "sshd",
     "messagebus", "syslog", "systemd-network", "systemd-resolve", "systemd-timesync", "_apt",
     "nginx", "apache", "apache2", "httpd", "postfix", "dovecot", "vmail", "mysql", "mariadb",
-    "postgres", "docker", "ftp", "sftp", "admin", "administrator", "dockpanel", "cyberhunter",
+    "postgres", "docker", "ftp", "sftp", "admin", "administrator", "dockpanel", "cyberhunter", "openkeel",
     "ubuntu", "debian", "operator", "sftp_sites",
 ];
 
@@ -120,12 +120,12 @@ pub fn validate_username(name: &str) -> Result<(), String> {
         && b[1..].iter().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, b'_' | b'-'));
     if !shape {
         return Err(format!(
-            "Nom de compte invalide « {} » : lettres minuscules, chiffres, « _ » et « - », 32 caractères au plus, commençant par une lettre ou « _ ».",
+            "Invalid account name '{}': lowercase letters, digits, '_' and '-', 32 characters at most, starting with a letter or '_'.",
             printable(name)
         ));
     }
     if RESERVED_USERNAMES.contains(&name) {
-        return Err(format!("Le nom de compte « {name} » est réservé au système."));
+        return Err(format!("The account name '{name}' is reserved for the system."));
     }
     Ok(())
 }
@@ -133,7 +133,7 @@ pub fn validate_username(name: &str) -> Result<(), String> {
 /// An address, or a network whose host bits are zero; canonical spelling.
 pub fn parse_ip_or_cidr(raw: &str) -> Result<String, String> {
     let s = raw.trim();
-    let bad = || format!("Adresse IP ou réseau invalide : « {} ».", printable(s));
+    let bad = || format!("Invalid IP address or network: '{}'.", printable(s));
     if s.is_empty() {
         return Err(bad());
     }
@@ -157,14 +157,14 @@ pub fn parse_ip_or_cidr(raw: &str) -> Result<String, String> {
         _ => return Err(bad()),
     };
     if net != ip {
-        return Err(format!("« {} » n'est pas une adresse de réseau (attendu {net}/{p}).", printable(s)));
+        return Err(format!("'{}' is not a network address (expected {net}/{p}).", printable(s)));
     }
     Ok(format!("{ip}/{p}"))
 }
 
 pub fn validate_ips(ips: &[String]) -> Result<Vec<String>, String> {
     if ips.len() > MAX_IPS {
-        return Err(format!("Au plus {MAX_IPS} adresses autorisées."));
+        return Err(format!("At most {MAX_IPS} allowed addresses."));
     }
     let mut out: Vec<String> = Vec::new();
     for raw in ips {
@@ -221,47 +221,47 @@ pub fn host_path_forbidden(canonical: &str) -> bool {
 /// Trimmed, de-slashed copies; existence and symlinks are the agent's job.
 pub fn validate_paths(paths: &[PathSpec]) -> Result<Vec<PathSpec>, String> {
     if paths.is_empty() {
-        return Err("Indiquez au moins un dossier à exposer.".into());
+        return Err("Enter at least one folder to expose.".into());
     }
     if paths.len() > MAX_PATHS {
-        return Err(format!("Au plus {MAX_PATHS} dossiers exposés."));
+        return Err(format!("At most {MAX_PATHS} exposed folders."));
     }
     let mut out: Vec<PathSpec> = Vec::new();
     for p in paths {
         let name = p.name.trim();
         if !valid_path_name(name) {
             return Err(format!(
-                "Nom de dossier invalide « {} » : lettres minuscules, chiffres, « _ » et « - » (32 au plus).",
+                "Invalid folder name '{}': lowercase letters, digits, '_' and '-' (32 at most).",
                 printable(name)
             ));
         }
         if matches!(name, "usr" | "bin" | "sbin" | "lib" | "lib64" | "proc" | "dev" | "tmp") {
-            return Err(format!("Le nom « {name} » est réservé dans l'environnement isolé."));
+            return Err(format!("The name '{name}' is reserved in the sandbox."));
         }
         if out.iter().any(|o| o.name == name) {
-            return Err(format!("Le nom de dossier « {name} » est utilisé deux fois."));
+            return Err(format!("The folder name '{name}' is used twice."));
         }
         let raw = p.host_path.trim();
         if !raw.starts_with('/') {
-            return Err(format!("Le chemin « {} » doit être absolu.", printable(raw)));
+            return Err(format!("The path '{}' must be absolute.", printable(raw)));
         }
         if raw.len() > 255
             || !raw.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'.' | b'_' | b'/' | b'@' | b'+' | b'-'))
         {
             return Err(format!(
-                "Le chemin « {} » contient des caractères non autorisés (lettres, chiffres, . _ / @ + - uniquement).",
+                "The path '{}' contains characters that are not allowed (only letters, digits, . _ / @ + -).",
                 printable(raw)
             ));
         }
         if raw.split('/').any(|c| c == "..") {
-            return Err(format!("Le chemin « {} » ne doit pas contenir « .. ».", printable(raw)));
+            return Err(format!("The path '{}' must not contain '..'.", printable(raw)));
         }
         let mut host = raw.trim_end_matches('/').to_string();
         while host.contains("//") {
             host = host.replace("//", "/");
         }
         if host.is_empty() || host_path_forbidden(&host) {
-            return Err(format!("Le chemin « {} » ne peut pas être exposé (dossier système ou du panel).", printable(raw)));
+            return Err(format!("The path '{}' cannot be exposed (system or panel folder).", printable(raw)));
         }
         out.push(PathSpec { name: name.to_string(), host_path: host });
     }
@@ -291,55 +291,55 @@ pub fn fingerprint(blob: &[u8]) -> String {
 pub fn parse_public_key(raw: &str) -> Result<(String, String), String> {
     use base64::Engine;
     let line = raw.trim();
-    let bad = |why: &str| format!("Clé SSH invalide ({why}).");
+    let bad = |why: &str| format!("Invalid SSH key ({why}).");
     if line.is_empty() {
-        return Err(bad("vide"));
+        return Err(bad("empty"));
     }
     if line.chars().any(|c| c.is_control()) {
-        return Err(bad("caractères de contrôle"));
+        return Err(bad("control characters"));
     }
     let mut parts = line.splitn(3, char::is_whitespace);
     let kind = parts.next().unwrap_or_default();
     let b64 = parts.next().map(str::trim).unwrap_or_default();
     let comment = parts.next().map(str::trim).unwrap_or_default();
     if !["ssh-ed25519", "ssh-rsa", "ecdsa-sha2-nistp256", "ecdsa-sha2-nistp384", "ecdsa-sha2-nistp521"].contains(&kind) {
-        return Err(bad("type non pris en charge : ssh-ed25519, ssh-rsa ou ecdsa uniquement, sans options"));
+        return Err(bad("unsupported type: only ssh-ed25519, ssh-rsa or ecdsa, without options"));
     }
     if b64.is_empty() || b64.len() > 4096 {
-        return Err(bad("contenu manquant"));
+        return Err(bad("missing content"));
     }
-    let blob = base64::engine::general_purpose::STANDARD.decode(b64).map_err(|_| bad("base64 illisible"))?;
+    let blob = base64::engine::general_purpose::STANDARD.decode(b64).map_err(|_| bad("unreadable base64"))?;
     let mut pos = 0;
     if read_ssh_string(&blob, &mut pos).as_deref() != Some(kind.as_bytes()) {
-        return Err(bad("le type annoncé ne correspond pas au contenu"));
+        return Err(bad("the stated type does not match the content"));
     }
     match kind {
         "ssh-ed25519" => {
-            let pk = read_ssh_string(&blob, &mut pos).ok_or_else(|| bad("structure"))?;
+            let pk = read_ssh_string(&blob, &mut pos).ok_or_else(|| bad("bad structure"))?;
             if pk.len() != 32 || pos != blob.len() {
-                return Err(bad("structure ed25519"));
+                return Err(bad("bad ed25519 structure"));
             }
         }
         "ssh-rsa" => {
-            read_ssh_string(&blob, &mut pos).ok_or_else(|| bad("structure"))?;
-            let n = read_ssh_string(&blob, &mut pos).ok_or_else(|| bad("structure"))?;
+            read_ssh_string(&blob, &mut pos).ok_or_else(|| bad("bad structure"))?;
+            let n = read_ssh_string(&blob, &mut pos).ok_or_else(|| bad("bad structure"))?;
             if pos != blob.len() {
-                return Err(bad("structure rsa"));
+                return Err(bad("bad rsa structure"));
             }
             if n.iter().skip_while(|b| **b == 0).count() * 8 < 2048 {
-                return Err(bad("clé RSA trop courte, 2048 bits minimum"));
+                return Err(bad("RSA key too short, 2048 bits minimum"));
             }
         }
         _ => {
-            let curve = read_ssh_string(&blob, &mut pos).ok_or_else(|| bad("structure"))?;
-            let q = read_ssh_string(&blob, &mut pos).ok_or_else(|| bad("structure"))?;
+            let curve = read_ssh_string(&blob, &mut pos).ok_or_else(|| bad("bad structure"))?;
+            let q = read_ssh_string(&blob, &mut pos).ok_or_else(|| bad("bad structure"))?;
             if !kind.ends_with(std::str::from_utf8(&curve).unwrap_or("?")) || q.is_empty() || pos != blob.len() {
-                return Err(bad("structure ecdsa"));
+                return Err(bad("bad ecdsa structure"));
             }
         }
     }
     if comment.len() > 200 {
-        return Err(bad("commentaire trop long"));
+        return Err(bad("comment too long"));
     }
     let normalised = if comment.is_empty() { format!("{kind} {b64}") } else { format!("{kind} {b64} {comment}") };
     Ok((normalised, fingerprint(&blob)))
@@ -348,7 +348,7 @@ pub fn parse_public_key(raw: &str) -> Result<(String, String), String> {
 /// The whole key set (PUT replaces it); duplicates by fingerprint dropped.
 pub fn validate_keys(keys: &[String]) -> Result<Vec<String>, String> {
     if keys.len() > MAX_KEYS {
-        return Err(format!("Au plus {MAX_KEYS} clés SSH."));
+        return Err(format!("At most {MAX_KEYS} SSH keys."));
     }
     let mut out: Vec<(String, String)> = Vec::new();
     for k in keys {
@@ -363,7 +363,7 @@ pub fn validate_keys(keys: &[String]) -> Result<Vec<String>, String> {
 pub fn validate_alert_hours(h: Option<i32>) -> Result<Option<i32>, String> {
     match h {
         Some(v) if !(1..=MAX_ALERT_HOURS).contains(&v) => {
-            Err(format!("Le délai d'alerte doit être compris entre 1 et {MAX_ALERT_HOURS} heures."))
+            Err(format!("The alert delay must be between 1 and {MAX_ALERT_HOURS} hours."))
         }
         other => Ok(other),
     }
@@ -372,13 +372,13 @@ pub fn validate_alert_hours(h: Option<i32>) -> Result<Option<i32>, String> {
 pub fn validate_password(pw: &str) -> Result<(), String> {
     let n = pw.chars().count();
     if n < 12 {
-        return Err("Le mot de passe doit contenir au moins 12 caractères.".into());
+        return Err("The password must be at least 12 characters long.".into());
     }
     if n > 128 {
-        return Err("Le mot de passe doit contenir au plus 128 caractères.".into());
+        return Err("The password must be at most 128 characters long.".into());
     }
     if pw.chars().any(|c| c.is_control()) {
-        return Err("Le mot de passe ne doit pas contenir de caractères de contrôle.".into());
+        return Err("The password must not contain control characters.".into());
     }
     Ok(())
 }
@@ -541,14 +541,14 @@ pub async fn put(
             // hand-made files the NAS is using right now.
             return Err(err(
                 StatusCode::CONFLICT,
-                "Une configuration manuelle (nas-pull) est présente sur ce serveur : adoptez-la d'abord.",
+                "A hand-made setup (nas-pull) is present on this server: adopt it first.",
             ));
         }
         // Never point the access at someone's real account, not even while
         // saving it disabled.
         if renaming && l["probe_exists"].as_bool().unwrap_or(false) && l["managed_user"].as_str() != Some(username.as_str()) {
             return Err(bad(format!(
-                "Le compte « {username} » existe déjà sur le serveur et n'est pas géré par le panel."
+                "The account '{username}' already exists on the server and is not managed by the panel."
             )));
         }
     }
@@ -609,7 +609,7 @@ fn require_managed(row: &SettingsRow) -> Result<(), ApiError> {
     if row.managed {
         Ok(())
     } else {
-        Err(err(StatusCode::CONFLICT, "Activez ou adoptez d'abord l'accès de récupération."))
+        Err(err(StatusCode::CONFLICT, "Enable or adopt the recovery access first."))
     }
 }
 
@@ -730,7 +730,7 @@ pub async fn disable(
         if l["legacy_detected"].as_bool().unwrap_or(false) && !l["managed"].as_bool().unwrap_or(false) {
             return Err(err(
                 StatusCode::CONFLICT,
-                "Une configuration manuelle (nas-pull) est présente sur ce serveur : adoptez-la d'abord.",
+                "A hand-made setup (nas-pull) is present on this server: adopt it first.",
             ));
         }
     }
@@ -990,7 +990,7 @@ mod tests {
             "managed": true, "legacy_detected": false, "password_status": "set",
             "ssh_keys": [{"fingerprint": "SHA256:x", "comment": "c"}],
             "last_pull": {"at": "2026-11-29T10:00:00Z", "command": "rsync --server --sender -se.LsfxC . /data/"},
-            "recent_events": [{"at": "2026-11-29T10:00:00Z", "message": "commande: …"}],
+            "recent_events": [{"at": "2026-11-29T10:00:00Z", "message": "command: …"}],
         });
         let v = view(&row(), &live);
         for k in ["enabled", "managed", "legacy_detected", "username", "paths", "allowed_ips", "password_status", "ssh_keys", "alert_after_hours", "last_pull", "recent_events"] {

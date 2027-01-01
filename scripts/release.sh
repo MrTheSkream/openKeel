@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# CyberHunter - Panel - build and publish a release.
+# openKeel - build and publish a release.
 #
 # Runs on the Windows release machine (Git Bash), with Docker and gh. Every
 # compilation happens in a Linux container; nothing is built from the Windows
@@ -17,33 +17,36 @@
 #                  any path Git Bash understands, handed to gh as a Windows path
 #
 # Environment:
-#   CYBERHUNTER_RELEASE_REPO   GitHub repo the release is published on
-#                              (default MrTheSkream/cyberhunter-panel, this
+#   OPENKEEL_RELEASE_REPO   GitHub repo the release is published on
+#                              (default MrTheSkream/openKeel, this
 #                              repository: the tag is created and pushed to
 #                              origin, then the release is created on it)
 #
 # What a release contains (and nothing else):
-#   cyberhunter-agent-linux-amd64  cyberhunter-api-linux-amd64
-#   cyberhunter-cli-linux-amd64    cyberhunter-mcp-linux-amd64
+#   openkeel-agent-linux-amd64  openkeel-api-linux-amd64
+#   openkeel-cli-linux-amd64    openkeel-mcp-linux-amd64
 #   (with --arm64: the same four names ending in -linux-arm64)
-#   cyberhunter-frontend.tar.gz    cyberhunter-source.tar.gz
+#   openkeel-frontend.tar.gz    openkeel-source.tar.gz
 #   install.sh                     checksums.txt
+# and, until every panel has moved past 3.1.0-rc.14, the same binaries and
+# archives under their former name (cyberhunter-*): a panel installed before
+# the project was renamed asks for those.
 #
-# cyberhunter-source.tar.gz is `git archive HEAD -- scripts panel LICENSE`
+# openkeel-source.tar.gz is `git archive HEAD -- scripts panel LICENSE`
 # (the AGPL source of the release). install.sh is the committed blob, as is.
-# checksums.txt is `sha256sum --text cyberhunter-* install.sh | LC_ALL=C sort -k2`,
+# checksums.txt is `sha256sum --text openkeel-* install.sh | LC_ALL=C sort -k2`,
 # produced in a Linux container, LF only, so install.sh is listed too.
 #
-# Releases are not signed (conception/12-depot-releases-public.md, D6). The
+# Releases are not signed. The
 # checksums come from the same release as the files they cover: they catch a
 # corrupted or truncated download, not a release replaced by someone who holds
 # the GitHub account. The integrity of a release rests on the security of that
 # account (2FA, keys, scoped tokens).
 #
 # Publishing (step 8): the tag is created and pushed to origin, then the
-# release is created on CYBERHUNTER_RELEASE_REPO with --verify-tag: the tag
+# release is created on OPENKEEL_RELEASE_REPO with --verify-tag: the tag
 # must already be on that repository (the same one as origin), so the release
-# cannot silently name another commit (conception/12, D7).
+# cannot silently name another commit.
 #
 # Internal entry point used by tests/release-format-pin.sh and
 # tests/install-release-mode-pin.sh:
@@ -60,9 +63,9 @@ die()  { echo -e "${RED}ERROR: $*${NC}" >&2; exit 1; }
 step() { echo -e "${YELLOW}== $*${NC}"; }
 
 # Image that compiles the release binaries (Ubuntu 22.04, glibc 2.35). The
-# number is the org.cyberhunter.release-build label of
+# number is the org.openkeel.release-build label of
 # scripts/release-build/Dockerfile.
-BUILD_IMAGE_REPO="cyberhunter-release-build"
+BUILD_IMAGE_REPO="openkeel-release-build"
 FRONTEND_IMAGE="node:22-bookworm"
 GLIBC_MAX="2.35"
 
@@ -72,7 +75,7 @@ GLIBC_MAX="2.35"
 # the readers refuse; on Linux both modes hash the same bytes.
 write_checksums() {
     local dir="$1"
-    ( cd "$dir" && files=(cyberhunter-*) && { [ ! -f install.sh ] || files+=(install.sh); } \
+    ( cd "$dir" && files=(openkeel-*) && { ! compgen -G "cyberhunter-*" >/dev/null || files+=(cyberhunter-*); } && { [ ! -f install.sh ] || files+=(install.sh); } \
         && sha256sum --text "${files[@]}" | LC_ALL=C sort -k2 > checksums.txt )
 }
 
@@ -92,7 +95,7 @@ while [ $# -gt 0 ]; do
         --dry-run) DRY_RUN=1 ;;
         --yes) ASSUME_YES=1 ;;
         --notes-file) shift; NOTES_FILE="${1:-}"; [ -n "$NOTES_FILE" ] || die "--notes-file needs a file" ;;
-        -h|--help) sed -n '2,51p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,54p' "$0"; exit 0 ;;
         *) die "unknown argument: $1 (usage: release.sh [--arm64] [--dry-run] [--yes] [--notes-file <file>])" ;;
     esac
     shift
@@ -111,7 +114,7 @@ if [ "$DRY_RUN" = "0" ] && [ "$ASSUME_YES" = "0" ] && [ ! -t 0 ]; then
     die "stdin is not a terminal, so the publish question cannot be answered: pass --yes (or --dry-run)"
 fi
 
-REPO="${CYBERHUNTER_RELEASE_REPO:-MrTheSkream/cyberhunter-panel}"
+REPO="${OPENKEEL_RELEASE_REPO:-MrTheSkream/openKeel}"
 
 cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
@@ -168,10 +171,10 @@ DIST_HOST="$(host_path "$ROOT/$DIST")"
 
 # ── 2-3. Source archive and release binaries ─────────────────────────────
 step "2-3. Compiling release binaries in the Ubuntu 22.04 image"
-BUILD_LABEL="$(sed -n 's/^LABEL org\.cyberhunter\.release-build="\([0-9]*\)".*/\1/p' scripts/release-build/Dockerfile | tr -d '\r')"
-[ -n "$BUILD_LABEL" ] || die "scripts/release-build/Dockerfile has no org.cyberhunter.release-build label"
+BUILD_LABEL="$(sed -n 's/^LABEL org\.openkeel\.release-build="\([0-9]*\)".*/\1/p' scripts/release-build/Dockerfile | tr -d '\r')"
+[ -n "$BUILD_LABEL" ] || die "scripts/release-build/Dockerfile has no org.openkeel.release-build label"
 BUILD_IMAGE="${BUILD_IMAGE_REPO}:${BUILD_LABEL}"
-HAVE_LABEL="$(docker image inspect --format '{{ index .Config.Labels "org.cyberhunter.release-build" }}' "$BUILD_IMAGE" 2>/dev/null || true)"
+HAVE_LABEL="$(docker image inspect --format '{{ index .Config.Labels "org.openkeel.release-build" }}' "$BUILD_IMAGE" 2>/dev/null || true)"
 if [ "$HAVE_LABEL" != "$BUILD_LABEL" ]; then
     echo "  building $BUILD_IMAGE"
     docker build -t "$BUILD_IMAGE" scripts/release-build
@@ -182,8 +185,8 @@ BUILD_ARGS=(agent backend cli mcp)
 # The source is the committed tree, piped on stdin: no CRLF, no path rewriting.
 git -c core.autocrlf=false archive --format=tar HEAD \
   | docker run --rm -i \
-      -v cyberhunter-release-cargo:/usr/local/cargo/registry \
-      -v "cyberhunter-release-target-${BUILD_LABEL}:/target" \
+      -v openkeel-release-cargo:/usr/local/cargo/registry \
+      -v "openkeel-release-target-${BUILD_LABEL}:/target" \
       -v "${DIST_HOST}:/out" \
       "$BUILD_IMAGE" build-in-container.sh "${BUILD_ARGS[@]}"
 
@@ -198,23 +201,37 @@ git -c core.autocrlf=false archive --format=tar HEAD panel/frontend scripts \
       cd /w/panel/frontend
       npm ci --no-audit --no-fund
       npm run build
-      tar -czf /out/cyberhunter-frontend.tar.gz dist/'
+      tar -czf /out/openkeel-frontend.tar.gz dist/'
 
 # ── 5. Source archive and checksums ──────────────────────────────────────
 step "5. Assembling $DIST"
-git -c core.autocrlf=false archive --format=tar.gz --prefix=cyberhunter-source/ HEAD -- scripts panel LICENSE \
-    > "$DIST/cyberhunter-source.tar.gz"
+git -c core.autocrlf=false archive --format=tar.gz --prefix=openkeel-source/ HEAD -- scripts panel LICENSE \
+    > "$DIST/openkeel-source.tar.gz"
 # install.sh from the committed blob (LF, whatever the Windows working copy
 # holds), as is. It is listed in checksums.txt.
 git -c core.autocrlf=false show HEAD:scripts/install.sh > "$DIST/install.sh"
 [ "$(tr -cd '\r' < "$DIST/install.sh" | wc -c)" -eq 0 ] || die "install.sh contains CR"
 
-REQUIRED=(cyberhunter-agent-linux-amd64 cyberhunter-api-linux-amd64 cyberhunter-cli-linux-amd64
-          cyberhunter-mcp-linux-amd64 cyberhunter-frontend.tar.gz cyberhunter-source.tar.gz install.sh)
+REQUIRED=(openkeel-agent-linux-amd64 openkeel-api-linux-amd64 openkeel-cli-linux-amd64
+          openkeel-mcp-linux-amd64 openkeel-frontend.tar.gz openkeel-source.tar.gz install.sh)
 if [ "$ARM64" = "1" ]; then
-    REQUIRED+=(cyberhunter-agent-linux-arm64 cyberhunter-api-linux-arm64 cyberhunter-cli-linux-arm64
-               cyberhunter-mcp-linux-arm64)
+    REQUIRED+=(openkeel-agent-linux-arm64 openkeel-api-linux-arm64 openkeel-cli-linux-arm64
+               openkeel-mcp-linux-arm64)
 fi
+# The same files under their former name, for panels older than the rename.
+# The source archive is made again: its top directory carries the name too.
+LEGACY=()
+for f in "${REQUIRED[@]}"; do
+    case "$f" in
+        openkeel-source.tar.gz)
+            git -c core.autocrlf=false archive --format=tar.gz --prefix=cyberhunter-source/ HEAD -- scripts panel LICENSE \
+                > "$DIST/cyberhunter-source.tar.gz" ;;
+        openkeel-*) cp "$DIST/$f" "$DIST/cyberhunter-${f#openkeel-}" ;;
+        *) continue ;;
+    esac
+    LEGACY+=("cyberhunter-${f#openkeel-}")
+done
+REQUIRED+=("${LEGACY[@]}")
 for f in "${REQUIRED[@]}"; do
     [ -s "$DIST/$f" ] || die "missing release file $DIST/$f"
 done
@@ -238,7 +255,7 @@ if [ "$(tr -cd '\r' < "$DIST/checksums.txt" | wc -c)" -ne 0 ]; then die "checksu
 step "6. Checking the glibc ceiling"
 BINARIES=()
 for f in "${REQUIRED[@]}"; do
-    case "$f" in *-linux-amd64|*-linux-arm64) BINARIES+=("$f") ;; esac
+    case "$f" in openkeel-*-linux-amd64|openkeel-*-linux-arm64) BINARIES+=("$f") ;; esac
 done
 GLIBC_SUMMARY=""
 for b in "${BINARIES[@]}"; do
@@ -282,9 +299,9 @@ fi
 step "8. Tagging and publishing $TAG"
 if [ -z "$NOTES_FILE" ]; then
     NOTES_FILE="$DIST.notes.md"
-    printf 'CyberHunter %s\n' "$TAG" > "$NOTES_FILE"
+    printf 'openKeel %s\n' "$TAG" > "$NOTES_FILE"
 fi
-git tag -a "$TAG" -m "CyberHunter $TAG"
+git tag -a "$TAG" -m "openKeel $TAG"
 git push origin "$TAG"
 PRE_FLAG=()
 [ "$PRERELEASE" = "1" ] && PRE_FLAG=(--prerelease)
@@ -292,6 +309,6 @@ FILES=()
 for f in "${REQUIRED[@]}" checksums.txt; do FILES+=("$DIST/$f"); done
 # MSYS_NO_PATHCONV=1 (above) also stops Git Bash from converting arguments for
 # gh.exe, which cannot open /c/...: the notes path goes through host_path.
-gh release create "$TAG" --repo "$REPO" --verify-tag --title "CyberHunter $TAG" "${PRE_FLAG[@]}" \
+gh release create "$TAG" --repo "$REPO" --verify-tag --title "openKeel $TAG" "${PRE_FLAG[@]}" \
     --notes-file "$(host_path "$NOTES_FILE")" "${FILES[@]}"
 echo -e "${GREEN}Published $TAG on $REPO${NC}"

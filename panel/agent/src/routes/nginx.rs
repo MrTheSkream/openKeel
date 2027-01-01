@@ -2963,7 +2963,7 @@ async fn waf_configure(
     let crs_include = services::waf::render_crs_include(crs_path, distro_rules);
 
     let config = format!(
-        "# WAF config for {domain} (managed by CyberHunter - Panel)\n\
+        "# WAF config for {domain} (managed by openKeel)\n\
          Include /etc/modsecurity/modsecurity.conf\n\
          SecRuleEngine {engine}\n\
          SecAuditLog {log_dir}/{safe_domain}_audit.log\n\

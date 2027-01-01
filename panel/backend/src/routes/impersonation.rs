@@ -1,6 +1,4 @@
-//! "Login as user" - an administrator opens a session AS another account
-//! (feature 3, conception/03-login-as-user.md, contracts in
-//! conception/03-login-as-user-contrats.md).
+//! "Login as user" - an administrator opens a session AS another account.
 //!
 //! The shape, and the one property everything here protects:
 //!

@@ -229,7 +229,7 @@ pub async fn send_notification(
                     "event_action": event_action,
                     "payload": {
                         "summary": subject,
-                        "source": "CyberHunter - Panel",
+                        "source": "openKeel",
                         "severity": severity,
                         "custom_details": { "message": message },
                     },
@@ -431,7 +431,7 @@ pub async fn send_notification_with_runbook(
                     "event_action": event_action,
                     "payload": {
                         "summary": subject,
-                        "source": "CyberHunter - Panel",
+                        "source": "openKeel",
                         "severity": severity,
                         "custom_details": custom_details,
                     },
@@ -1177,7 +1177,7 @@ pub mod ssl_renewal_key {
     /// whichever fired first mute the other for twelve hours, which is the
     /// defect `state_key` exists to prevent and the one v2.154.0 shipped to fix.
     pub const MAIL_HOST_CONFLICT: &str = "mail_host_conflict";
-    /// The certificate of a mail domain's `mail.<d>` host (conception 14, D9)
+    /// The certificate of a mail domain's `mail.<d>` host
     /// could not be issued or renewed. Raised by `services::mail_host_cert`
     /// with no `site_id`, so its call site suffixes the mail domain's id
     /// (`mail_host_failed:<uuid>`): the key alone tells two domains apart.
@@ -1402,7 +1402,7 @@ pub async fn try_fire_alert(
 
     // Build the notification payload once - both the NULL-policy fan-out and the
     // policy-driven fan-out reuse it.
-    let subject = format!("CyberHunter - Panel Alert: {title}");
+    let subject = format!("openKeel Alert: {title}");
     let html = format!(
         "<div style=\"font-family:sans-serif;max-width:600px;margin:0 auto\">\
          <h2 style=\"color:{}\">{title}</h2>\
@@ -1630,7 +1630,7 @@ pub async fn resolve_alert(
         if is_type_muted(&channels, alert_type) {
             tracing::debug!("Alert type '{alert_type}' muted for user {user_id} - skipping recovery notice");
         } else {
-            let subject = format!("CyberHunter - Panel Resolved: {title}");
+            let subject = format!("openKeel Resolved: {title}");
             let html = format!(
                 "<div style=\"font-family:sans-serif;max-width:600px;margin:0 auto\">\
                  <h2 style=\"color:#10b981\">{title}</h2>\

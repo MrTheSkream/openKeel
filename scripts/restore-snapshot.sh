@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# CyberHunter - Panel - restore a panel snapshot (binaries + frontend + /etc/dockpanel + database).
+# openKeel - restore a panel snapshot (binaries + frontend + /etc/dockpanel + database).
 #
 # This script is the ONLY thing that mutates state during a rollback. It is
 # compiled into dockpanel-api (`include_str!`) and written to

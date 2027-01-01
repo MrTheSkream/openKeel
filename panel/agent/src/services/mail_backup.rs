@@ -1,4 +1,4 @@
-//! Mail backups (lot 3): one archive per mailbox, plus an always-encrypted
+//! Mail backups (batch 3): one archive per mailbox, plus an always-encrypted
 //! "config" archive (the panel's manifest of domains, accounts and aliases,
 //! the DKIM keys, and the Postfix/Dovecot files kept for reference).
 //!
@@ -40,7 +40,7 @@ use crate::services::encryption;
 use crate::services::volume_backup::{self, PlainTemp, VbError};
 
 pub const MAIL_BACKUP_DIR: &str = "/var/backups/dockpanel/mail";
-/// Where the manual mailbox backups went before lot 3 (still listed, restorable
+/// Where the manual mailbox backups went before batch 3 (still listed, restorable
 /// and deletable).
 pub const LEGACY_MAIL_BACKUP_DIR: &str = "/var/lib/dockpanel/mail-backups";
 pub const VMAIL_DIR: &str = "/var/vmail";
@@ -348,7 +348,7 @@ pub fn is_config_archive_name(name: &str) -> bool {
         .is_some_and(is_stamp)
 }
 
-/// A pre-lot-3 manual archive `{user}_{domain}_{unix}.tar.gz` of this address.
+/// A pre-batch-3 manual archive `{user}_{domain}_{unix}.tar.gz` of this address.
 pub fn is_legacy_archive_of(name: &str, domain: &str, local: &str) -> bool {
     name.strip_prefix(&format!("{local}_{domain}_"))
         .and_then(|r| r.strip_suffix(".tar.gz"))
@@ -532,8 +532,8 @@ pub struct MailArchiveRequest {
     pub encryption_key: Option<String>,
 }
 
-/// Body of `POST /mail/restore`: the lot 3 shape (`kind` present) or the
-/// pre-lot-3 one (`{email, file}`). No `Debug`: it carries the key.
+/// Body of `POST /mail/restore`: the batch 3 shape (`kind` present) or the
+/// pre-batch-3 one (`{email, file}`). No `Debug`: it carries the key.
 #[derive(serde::Deserialize)]
 pub struct MailRestoreRequest {
     #[serde(default)]
@@ -643,7 +643,7 @@ pub fn plan_archive(req: MailArchiveRequest) -> Result<ArchivePlan, VbError> {
 pub enum RestorePlan {
     Mailbox { mailbox: Mailbox, filename: String, mode: RestoreMode, key: Option<String> },
     Config { filename: String, key: String },
-    /// `{email, file}` from a pre-lot-3 panel: `file` is a full path in the
+    /// `{email, file}` from a pre-batch-3 panel: `file` is a full path in the
     /// legacy directory or in the new one.
     Legacy { mailbox: Mailbox, dir: PathBuf, filename: String },
 }
@@ -1125,7 +1125,7 @@ pub fn list_backups(dir: &Path) -> Vec<serde_json::Value> {
         .collect()
 }
 
-/// The pre-lot-3 list shape `{"file","name","email","size"}` read by the
+/// The pre-batch-3 list shape `{"file","name","email","size"}` read by the
 /// current Mail page: the legacy directory, plus the new unencrypted mailbox
 /// archives (an encrypted one needs a key that page cannot send).
 pub fn list_legacy_shape(new_items: &[serde_json::Value]) -> Vec<serde_json::Value> {
@@ -1157,7 +1157,7 @@ pub fn list_legacy_shape(new_items: &[serde_json::Value]) -> Vec<serde_json::Val
     out
 }
 
-/// The address of a pre-lot-3 name `{user}_{domain}_{unix}.tar.gz`. The old
+/// The address of a pre-batch-3 name `{user}_{domain}_{unix}.tar.gz`. The old
 /// listing replaced the FIRST `_` with `@`, so `a_b@x.com` read as
 /// `a@b_x.com`; a domain never contains `_`, so the LAST one is the split.
 pub fn legacy_email(name: &str) -> Option<String> {

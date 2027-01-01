@@ -6,7 +6,7 @@
 //! `routes::mail::create_domain`: that generates a new DKIM key, publishes DNS
 //! records and requests a `mail.<d>` certificate - side effects that must not
 //! happen before the DNS switch-over. The archive's own `mail.<d>` certificate
-//! is installed when it is valid (conception 14, D8): no ACME order at import.
+//! is installed when it is valid: no ACME order at import.
 //!
 //! Secrets (mailbox hashes, the DKIM private key) come from the agent's
 //! `POST /mail/hestia/secrets` and go only into `mail_domains` /
@@ -295,7 +295,7 @@ pub fn host_cert_import_state(
 
 /// Install the archive's `mail.<d>` certificate and record the state. Never
 /// fails the import: an agent error leaves `pending_dns` and a warning. No ACME
-/// order is placed here. A domain whose certificate CyberHunter - Panel already
+/// order is placed here. A domain whose certificate openKeel already
 /// issued (`active`) is left alone - the archive's one is older.
 ///
 /// Returns the state written, for the item's `details` (a status word, never
@@ -486,7 +486,7 @@ async fn import_mail_domain_inner(ctx: &ImportCtx, domain: &str) -> Vec<(String,
     };
     // Maildir root only (`/var/vmail/<d>`): no DNS. No ACME order either: the
     // archive's `mail.<d>` certificate is installed in (4b) if it is valid
-    // (conception 14, D8), and the auto-healer renews it once `mail.<d>` points here.
+    //, and the auto-healer renews it once `mail.<d>` points here.
     let _ = ctx.agent.post("/mail/domains/configure", Some(json!({ "domain": domain }))).await;
 
     // (4) DKIM: Hestia's key under Hestia's selector.
@@ -518,7 +518,7 @@ async fn import_mail_domain_inner(ctx: &ImportCtx, domain: &str) -> Vec<(String,
         None => domain_warnings.push("no DKIM key in the backup".into()),
     }
 
-    // (4b) The `mail.<d>` certificate of the archive (conception 14, D8). Read
+    // (4b) The `mail.<d>` certificate of the archive. Read
     // and installed by the agent from the staging, BY REFERENCE: the key never
     // reaches the backend, the inventory, the result, the ledger or the SSE.
     let host_cert = import_host_cert(ctx, domain_id, &domain, &mut domain_warnings).await;

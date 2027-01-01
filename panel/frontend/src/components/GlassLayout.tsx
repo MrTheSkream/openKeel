@@ -6,6 +6,7 @@ import { useServer } from "../context/ServerContext";
 import { Icon } from "../data/icons";
 import CommandPalette from "./CommandPalette";
 import LayoutSwitcher from "./LayoutSwitcher";
+import { BrandMark, BrandName } from "./Brand";
 
 export default function GlassLayout() {
   const {
@@ -95,24 +96,10 @@ export default function GlassLayout() {
             className="flex items-center gap-3 min-w-0 hover:opacity-90 transition-opacity"
           >
             <div className="w-8 h-8 bg-rust-500 rounded-lg flex items-center justify-center shrink-0">
-              <svg
-                className="w-5 h-5 text-dark-950"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                aria-hidden="true"
-              >
-                <path d="M5 16h4" strokeLinecap="square" />
-                <path d="M5 12h8" strokeLinecap="square" />
-                <path d="M5 8h6" strokeLinecap="square" />
-                <rect x="16" y="7" width="4" height="4" fill="currentColor" stroke="none" />
-                <rect x="16" y="13" width="4" height="4" fill="currentColor" stroke="none" />
-              </svg>
+              <BrandMark className="w-5 h-5 text-white" />
             </div>
             <span className="text-base font-semibold whitespace-nowrap overflow-hidden">
-              <span className="text-rust-400">CyberHunter</span>
-              <span className="text-dark-50"> - Panel</span>
+              <BrandName />
             </span>
           </Link>
 
@@ -415,8 +402,7 @@ export default function GlassLayout() {
             <Icon name="hamburger" className="w-6 h-6" />
           </button>
           <span className="text-base font-semibold">
-            <span className="text-rust-400">CyberHunter</span>
-            <span className="text-dark-50"> - Panel</span>
+            <BrandName />
           </span>
         </div>
 

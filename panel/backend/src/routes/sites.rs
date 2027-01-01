@@ -218,7 +218,7 @@ fn emit_step(
     }
 }
 
-/// Store a credential CyberHunter - Panel generated on the user's behalf into the site's
+/// Store a credential openKeel generated on the user's behalf into the site's
 /// auto-created vault.
 ///
 /// Encrypts with `secrets::get_encryption_key` - the same derivation the Secrets
@@ -1517,7 +1517,7 @@ pub async fn create(
                                 emit_step(
                                     &cms_logs, site_id, "complete",
                                     &format!("{cms_label} installed - HTTPS still in progress"), "done",
-                                    Some("CyberHunter - Panel is still trying to issue a certificate. \
+                                    Some("openKeel is still trying to issue a certificate. \
                                           The site's SSL section shows the result.".into()),
                                 );
                             }
@@ -1563,7 +1563,7 @@ pub async fn create(
                             emit_step(
                                 &final_logs, site_id, "complete",
                                 "Site created - HTTPS still in progress", "done",
-                                Some("CyberHunter - Panel is still trying to issue a certificate. \
+                                Some("openKeel is still trying to issue a certificate. \
                                       The site's SSL section shows the result.".into()),
                             );
                         }
@@ -5353,7 +5353,7 @@ pub(crate) fn build_nginx_body(site: &crate::models::Site, bind_ip: Option<&str>
     if let Some(ip) = bind_ip {
         body["bind_ip"] = serde_json::json!(ip);
     }
-    // Per-site PHP pool (A1 of conception/02-php-contrats.md) - the single
+    // Per-site PHP pool - the single
     // constructor, also used by the hand-built create/clone/staging/import bodies.
     if let Some(pool) = crate::routes::php_settings::php_pool_for_site(site) {
         body["php_pool"] = pool;
@@ -5716,7 +5716,7 @@ const OWNERSHIP_DENORMALIZED_TABLES: [&str; 4] =
 
 /// POST /api/sites/{id}/transfer - hand a site to another account. Admin only.
 ///
-/// The point of the whole `client` design (GitHub #51). CyberHunter - Panel has exactly one
+/// The point of the whole `client` design (GitHub #51). openKeel has exactly one
 /// ownership axis, `sites.user_id`, and 108 ownership-scoped reads that all say
 /// `WHERE user_id = $1`. Moving the row therefore moves the site completely, and
 /// every one of those reads keeps working without being touched - which is why
@@ -5897,7 +5897,7 @@ pub async fn transfer(
 }
 
 // ──────────────────────────────────────────────────────────────
-// Multi-IP: the address a site listens on (conception/01-multi-ip.md §5.2)
+// Multi-IP: the address a site listens on
 // ──────────────────────────────────────────────────────────────
 
 #[derive(serde::Deserialize)]

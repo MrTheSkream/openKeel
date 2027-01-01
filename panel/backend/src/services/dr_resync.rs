@@ -1,4 +1,4 @@
-//! Resynchronise `dr_remote_snapshots` with what the destinations hold (lot 2,
+//! Resynchronise `dr_remote_snapshots` with what the destinations hold (batch 2,
 //! VM acceptance).
 //!
 //! The off-site snapshot is taken DURING its run, so the database it carries

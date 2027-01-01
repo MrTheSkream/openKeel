@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { api } from "../api";
 
 /**
- * CVE scanner badge (conception 13, batch 3).
+ * CVE scanner badge.
  *
  * A page calls `useVulnSummary()` ONCE and hands each row the target it found
  * in that one answer, so a list of fifty apps costs one request, not fifty.

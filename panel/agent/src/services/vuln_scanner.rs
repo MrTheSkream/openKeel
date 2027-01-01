@@ -1,4 +1,4 @@
-//! CVE scanner engine (conception 13, lot 1): install and version check of
+//! CVE scanner engine: install and version check of
 //! grype/syft, inventory (SBOM per target), matching, and the grype database.
 //!
 //! Every syft/grype/find run of this module goes through a transient systemd

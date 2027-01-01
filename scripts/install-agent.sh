@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# CyberHunter - Panel Remote Agent Installer
+# openKeel Remote Agent Installer
 # Usage: curl -sSL https://panel.example.com/install-agent.sh | sudo bash -s -- \
 #   --panel-url https://panel.example.com \
 #   --token <agent_token> \
 #   --server-id <server_uuid>
 #
-# This installs ONLY the CyberHunter - Panel agent binary (no database, no API, no frontend).
+# This installs ONLY the openKeel agent binary (no database, no API, no frontend).
 # The agent connects back to the panel via HTTPS on port 9443.
 
 set -euo pipefail
@@ -63,7 +63,7 @@ case "$PANEL_URL" in
 esac
 
 echo "======================================"
-echo "  CyberHunter - Panel Agent Installer (Remote)"
+echo "  openKeel Agent Installer (Remote)"
 echo "======================================"
 echo ""
 
@@ -99,7 +99,7 @@ APT_EOF
         if [ -d /etc/needrestart ]; then
             mkdir -p /etc/needrestart/conf.d
             cat > /etc/needrestart/conf.d/99-dockpanel.conf << 'NR_EOF'
-# Managed by CyberHunter - Panel - do not edit; rewritten by setup.sh/update.sh.
+# Managed by openKeel - do not edit; rewritten by setup.sh/update.sh.
 $nrconf{override_rc}{qr(^dockpanel-agent)} = 0;
 1;
 NR_EOF
@@ -227,7 +227,7 @@ chmod 600 /etc/dockpanel/agent.env
 # only after it verifies, so the live path never holds unverified bytes (and a
 # rename over a running executable is allowed where writing to it fails
 # ETXTBSY).
-ASSET="cyberhunter-agent-linux-${ARCH_LABEL}"
+ASSET="openkeel-agent-linux-${ARCH_LABEL}"
 RELEASE_URL="${PANEL_URL%/}/api/agent/release/current"
 AGENT_TMP="/usr/local/bin/.dockpanel-agent.dl.$$"
 SUMS_TMP="$(umask 077; mktemp /tmp/dockpanel-agent-sums.XXXXXX)"
@@ -365,7 +365,7 @@ fi
 
 echo ""
 echo "======================================"
-echo "  CyberHunter - Panel Agent installed!"
+echo "  openKeel Agent installed!"
 echo "======================================"
 echo ""
 echo "  Agent listening on: 0.0.0.0:${AGENT_PORT}"
@@ -373,6 +373,6 @@ echo "  Token: ${TOKEN:0:12}..."
 echo "  Server ID: ${SERVER_ID}"
 echo "  Config: /etc/dockpanel/agent.env"
 echo ""
-echo "  Return to your CyberHunter - Panel and click"
+echo "  Return to your openKeel and click"
 echo "  'Test Connection' to verify."
 echo ""

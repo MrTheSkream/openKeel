@@ -1,26 +1,26 @@
-//! Une émission de certificat à la fois par site, côté panel.
+//! One certificate issuance at a time per site, on the panel side.
 //!
-//! Défaut observé en rc.4 : `POST /api/sites` lance une émission automatique
-//! en tâche de fond, et un `POST /api/sites/{id}/ssl` envoyé pendant ce temps
-//! plaçait une seconde commande ACME pour le même domaine. Les deux se
-//! marchaient dessus sur l'agent, et la seconde finissait en 422.
+//! Defect seen in rc.4: `POST /api/sites` starts an automatic issuance in the
+//! background, and a `POST /api/sites/{id}/ssl` sent in the meantime placed a
+//! second ACME order for the same domain. The two got in each other's way on
+//! the agent, and the second one ended in a 422.
 //!
-//! Chaque porte d'émission ou de renouvellement d'un site (émission auto à la
-//! création, `ssl::provision`, `ssl::provision_dns01`, `ssl::renew_for_site`,
-//! et les renouvellements sans opérateur de l'auto-healer et du scanner) prend
-//! ce verrou AVANT d'appeler l'agent et le garde jusqu'à la reconstruction du
-//! vhost depuis la base.
+//! Every door that issues or renews a site's certificate (automatic issuance at
+//! creation, `ssl::provision`, `ssl::provision_dns01`, `ssl::renew_for_site`,
+//! and the unattended renewals of the auto-healer and the scanner) takes this
+//! lock BEFORE calling the agent and keeps it until the vhost has been rebuilt
+//! from the database.
 //!
-//! Clé : l'id du site. `sites.domain` n'est unique que par serveur, et deux
-//! lignes de sites distinctes ne partagent jamais un vhost, alors que l'id ne
-//! peut pas désigner deux sites.
+//! Key: the site's id. `sites.domain` is only unique per server, and two
+//! distinct site rows never share a vhost, whereas the id cannot name two
+//! sites.
 //!
-//! ⚠ Jamais pris à l'intérieur de `ssl::renew_over_dns01` : trois appelants
-//! qui tiennent déjà ce verrou l'appellent, et il n'est pas réentrant.
+//! ⚠ Never taken inside `ssl::renew_over_dns01`: three callers that already
+//! hold this lock call it, and it is not reentrant.
 //!
-//! Le verrou ne vaut que pour ce processus. Un seul panel parle à un agent
-//! donné ; l'agent sérialise de son côté (`site_lock::hold_site`), ce qui
-//! couvre aussi les émissions qui ne passent pas par le panel (CLI).
+//! The lock only covers this process. A single panel talks to a given agent;
+//! the agent serializes on its own side (`site_lock::hold_site`), which also
+//! covers the issuances that do not go through the panel (CLI).
 
 use std::collections::HashMap;
 use std::future::Future;
@@ -30,7 +30,7 @@ use std::time::Duration;
 use tokio::sync::{Mutex as AsyncMutex, OwnedMutexGuard};
 use uuid::Uuid;
 
-/// Ce qu'une demande arrivée pendant une émission attend au plus.
+/// The longest a request that arrives during an issuance waits.
 pub const ISSUANCE_WAIT: Duration = Duration::from_secs(90);
 
 type Registry = StdMutex<HashMap<Uuid, Arc<AsyncMutex<()>>>>;
@@ -38,8 +38,8 @@ type Registry = StdMutex<HashMap<Uuid, Arc<AsyncMutex<()>>>>;
 static LOCKS: OnceLock<Registry> = OnceLock::new();
 
 fn entry(site_id: Uuid) -> Arc<AsyncMutex<()>> {
-    // Le mutex std ne protège qu'une insertion/lecture de HashMap, jamais un
-    // `.await` : tenu quelques nanosecondes.
+    // The std mutex only guards a HashMap insert/lookup, never an `.await`:
+    // held for a few nanoseconds.
     let mut map = LOCKS
         .get_or_init(|| StdMutex::new(HashMap::new()))
         .lock()
@@ -49,29 +49,29 @@ fn entry(site_id: Uuid) -> Arc<AsyncMutex<()>> {
         .clone()
 }
 
-/// Tenu pendant toute une émission ; la libère quand il est lâché.
-#[must_use = "le verrou est rendu dès que la garde est lâchée"]
+/// Held during a whole issuance; releases the site when dropped.
+#[must_use = "the lock is released as soon as the guard is dropped"]
 pub struct IssuanceGuard {
     _guard: OwnedMutexGuard<()>,
 }
 
-/// Pourquoi une demande n'a pas pu commencer son émission.
+/// Why a request could not start its issuance.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Blocked {
-    /// Une autre émission tient encore le site au bout de l'attente.
+    /// Another issuance still holds the site at the end of the wait.
     InProgress,
-    /// L'émission attendue a abouti : le site a son certificat.
+    /// The issuance that was waited for succeeded: the site has its certificate.
     AlreadyIssued,
 }
 
-/// Prendre le verrou d'émission du site en attendant au plus `wait`, puis
-/// demander à `already_issued` si l'émission qu'on vient d'attendre a déjà
-/// fait le travail. `already_issued` relit l'état APRÈS le verrou, jamais
-/// avant : c'est la relecture qui transforme une seconde commande ACME en un
-/// 409 sans appel à l'agent.
+/// Take the site's issuance lock, waiting at most `wait`, then ask
+/// `already_issued` whether the issuance just waited for has already done the
+/// work. `already_issued` re-reads the state AFTER the lock, never before: that
+/// re-read is what turns a second ACME order into a 409 without calling the
+/// agent.
 ///
-/// `wait == Duration::ZERO` n'attend pas du tout (portes sans opérateur : elles
-/// réessaient au passage suivant).
+/// `wait == Duration::ZERO` does not wait at all (unattended doors: they retry
+/// on their next pass).
 pub async fn begin<F, Fut>(
     site_id: Uuid,
     wait: Duration,
@@ -95,7 +95,7 @@ where
     Ok(IssuanceGuard { _guard: guard })
 }
 
-/// La réponse d'une porte interactive dont l'attente a expiré.
+/// The answer of an interactive door whose wait ran out.
 pub fn in_progress_error(domain: &str) -> crate::error::ApiError {
     crate::error::err_coded(
         axum::http::StatusCode::CONFLICT,
@@ -107,8 +107,8 @@ pub fn in_progress_error(domain: &str) -> crate::error::ApiError {
     )
 }
 
-/// `ssl_enabled` relu en base, pour la relecture après le verrou. Une erreur
-/// de lecture vaut « pas encore » : la porte continue comme avant ce verrou.
+/// `ssl_enabled` read again from the database, for the re-read after the lock. A
+/// read error counts as "not yet": the door goes on as it did before this lock.
 pub async fn ssl_enabled_now(pool: &sqlx::PgPool, site_id: Uuid) -> bool {
     sqlx::query_scalar::<_, bool>("SELECT ssl_enabled FROM sites WHERE id = $1")
         .bind(site_id)
@@ -131,19 +131,19 @@ mod tests {
     #[tokio::test]
     async fn a_second_request_waits_for_the_first_then_proceeds() {
         let site = Uuid::new_v4();
-        let first = begin(site, ISSUANCE_WAIT, never).await.expect("premier verrou");
+        let first = begin(site, ISSUANCE_WAIT, never).await.expect("first lock");
 
         let waiter = tokio::spawn(async move {
             begin(site, Duration::from_secs(5), never).await.map(|_| ())
         });
-        // La seconde demande attend tant que la première tient le verrou.
+        // The second request waits as long as the first one holds the lock.
         tokio::time::sleep(Duration::from_millis(100)).await;
-        assert!(!waiter.is_finished(), "la seconde demande n'a pas attendu");
+        assert!(!waiter.is_finished(), "the second request did not wait");
 
         drop(first);
         let second = tokio::time::timeout(Duration::from_secs(2), waiter)
             .await
-            .expect("la seconde demande est restée bloquée après la libération")
+            .expect("the second request stayed blocked after the release")
             .unwrap();
         assert_eq!(second, Ok(()));
     }
@@ -161,7 +161,7 @@ mod tests {
         })
         .await;
         assert!(matches!(out, Err(Blocked::InProgress)));
-        // Rien n'est relu ni lancé quand le verrou n'a pas été obtenu.
+        // Nothing is re-read or started when the lock was not obtained.
         assert!(!asked.load(Ordering::SeqCst));
     }
 
@@ -174,7 +174,7 @@ mod tests {
             begin(site, Duration::ZERO, never),
         )
         .await
-        .expect("une attente nulle a fait la queue");
+        .expect("a zero wait queued");
         assert!(matches!(out, Err(Blocked::InProgress)));
     }
 
@@ -193,13 +193,13 @@ mod tests {
             .map(|_| ())
         });
         tokio::time::sleep(Duration::from_millis(50)).await;
-        // La première émission aboutit pendant que la seconde attend.
+        // The first issuance succeeds while the second one waits.
         issued.store(true, Ordering::SeqCst);
         drop(first);
 
         let out = waiter.await.unwrap();
         assert_eq!(out, Err(Blocked::AlreadyIssued));
-        // Et la relecture refusée a rendu le verrou.
+        // And the refused re-read released the lock.
         assert!(begin(site, Duration::ZERO, never).await.is_ok());
     }
 
@@ -216,6 +216,6 @@ mod tests {
         assert_eq!(body.0["code"], "ssl_issuance_in_progress");
         let msg = body.0["error"].as_str().unwrap();
         assert!(msg.contains("example.com"));
-        assert!(!msg.contains('\u{2014}'), "pas de tiret cadratin dans un message d'API");
+        assert!(!msg.contains('\u{2014}'), "no em dash in an API message");
     }
 }

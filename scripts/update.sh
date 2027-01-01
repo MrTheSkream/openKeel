@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# CyberHunter - Panel Updater
+# openKeel Updater
 # Rebuilds (source mode) or installs (release mode) binaries + frontend,
 # restarts services. Preserves database, secrets, and configuration.
 #
@@ -10,12 +10,18 @@
 # Updates), never by hand. This script downloads nothing: the panel binary has
 # already fetched the release, checked the format of its checksums.txt and the
 # SHA-256 of every file against it, and placed it in a root-only directory passed
-# as CYBERHUNTER_RELEASE_DIR. The script runs from <release>/cyberhunter-source
+# as OPENKEEL_RELEASE_DIR. The script runs from <release>/openkeel-source
 # /scripts/, so the units, nginx templates and install-agent.sh it deploys come
 # from that verified release, and it re-checks the SHA-256 of every file it
-# installs against $CYBERHUNTER_RELEASE_DIR/checksums.txt before touching the box.
+# installs against $OPENKEEL_RELEASE_DIR/checksums.txt before touching the box.
 #
 set -euo pipefail
+
+# A panel older than 3.1.0-rc.15 was called CyberHunter - Panel: it hands the
+# release over as CYBERHUNTER_RELEASE_DIR, holding the same files under their
+# former names. Releases carry both names during the transition.
+OPENKEEL_RELEASE_DIR="${OPENKEEL_RELEASE_DIR:-${CYBERHUNTER_RELEASE_DIR:-}}"
+
 
 # ── Escape the caller's service cgroup ────────────────────────────────────
 # When the panel triggers an update it spawns this script from inside
@@ -41,7 +47,7 @@ if [ -z "${DOCKPANEL_UPDATE_DETACHED:-}" ] && command -v systemd-run >/dev/null 
             --setenv=DOCKPANEL_UPDATE_DETACHED=1 \
             --setenv=INSTALL_FROM_RELEASE="${INSTALL_FROM_RELEASE:-}" \
             --setenv=DOCKPANEL_VERSION="${DOCKPANEL_VERSION:-}" \
-            --setenv=CYBERHUNTER_RELEASE_DIR="${CYBERHUNTER_RELEASE_DIR:-}" \
+            --setenv=OPENKEEL_RELEASE_DIR="${OPENKEEL_RELEASE_DIR:-}" \
             bash "$0" "$@"
     fi
 fi
@@ -124,19 +130,18 @@ log()    { echo -e "${GREEN}[+]${NC} $1"; }
 warn()   { echo -e "${YELLOW}[!]${NC} $1"; }
 error()  { echo -e "${RED}[x]${NC} $1" >&2; }
 
-# ── Taille des cases de la table des variables d'nginx ──────────────────
-# Le vhost d'un site proxifié déclare ses en-têtes par `map`. nginx range les
-# noms de variables dans des cases de variables_hash_bucket_size octets (64 par
-# défaut sur x86_64) : un nom trop long fait échouer nginx -t avec "could not
-# build variables_hash". L'agent donne désormais un nom de longueur fixe, mais
-# un vhost écrit avant garde l'ancien nom (qui recopiait le domaine) jusqu'à sa
-# reconstruction. Ce fichier relève donc les deux tailles, chacune seulement si
-# aucun autre fichier ne la déclare : une directive en double fait échouer
-# nginx -t (un 11-variables-hash.conf posé à la main est ainsi respecté).
-# Si nginx refuse le résultat, le fichier est retiré et l'installation continue.
-# Fonction identique dans setup.sh et update.sh : tests/variables-hash-pin-e2e.sh
-# les compare. Elle positionne NGINX_VARHASH_CHANGED=1 quand un rechargement
-# d'nginx est nécessaire.
+# ── Bucket size of nginx's variables table ──────────────────────────────
+# The vhost of a proxied site declares its headers through `map`. nginx stores
+# variable names in buckets of variables_hash_bucket_size bytes (64 by default
+# on x86_64): a name that is too long makes nginx -t fail with "could not build
+# variables_hash". The agent now gives a name of fixed length, but a vhost
+# written before that keeps the former name (which copied the domain) until it
+# is rebuilt. So this file raises both sizes, each one only if no other file
+# declares it: a directive declared twice makes nginx -t fail (a
+# 11-variables-hash.conf put there by hand is therefore respected).
+# If nginx refuses the result, the file is removed and the install goes on.
+# Same function in setup.sh and update.sh: tests/variables-hash-pin-e2e.sh
+# compares them. It sets NGINX_VARHASH_CHANGED=1 when nginx needs a reload.
 ensure_nginx_variables_hash() {
     local dir="${1:-/etc/nginx/conf.d}"
     local file="$dir/dockpanel-variables-hash.conf"
@@ -155,8 +160,8 @@ ensure_nginx_variables_hash() {
     fi
     rm -f "$backup"
 
-    # La configuration actuelle. Si elle échoue alors que notre fichier existe,
-    # il peut être la cause (directive ajoutée ailleurs depuis) : relire sans lui.
+    # The current configuration. If it fails while our file exists, that file may
+    # be the cause (directive added elsewhere since): read again without it.
     if ! dump=$(nginx -T 2>/dev/null); then
         if [ "$had" = "1" ] && mv -f "$file" "$backup" && dump=$(nginx -T 2>/dev/null); then
             rm -f "$backup"
@@ -171,8 +176,8 @@ ensure_nginx_variables_hash() {
         backup_ok=1
     fi
 
-    # Ce que déclare le reste de la configuration, sans notre fichier ni les
-    # commentaires. Chaque directive est décidée à part.
+    # What the rest of the configuration declares, without our file or the
+    # comments. Each directive is decided separately.
     present=$(awk -v own="# configuration file $file:" '
         /^# configuration file / { skip = ($0 == own); next }
         skip { next }
@@ -195,7 +200,7 @@ ensure_nginx_variables_hash() {
         return 0
     fi
 
-    body="# Managed by CyberHunter - Panel - do not edit; rewritten by setup.sh/update.sh.
+    body="# Managed by openKeel - do not edit; rewritten by setup.sh/update.sh.
 # Holds only the sizes no other file sets: a directive declared twice fails nginx -t.
 ${want}"
     if [ "$backup_ok" = "1" ] && [ "$(cat "$file")" = "${body%$'\n'}" ]; then
@@ -212,7 +217,7 @@ ${want}"
         return 0
     fi
 
-    # nginx refuse le fichier : le retirer, et remettre l'ancien s'il était valide.
+    # nginx refuses the file: remove it, and put the previous one back if it was valid.
     rm -f "$file"
     if [ "$backup_ok" = "1" ]; then
         mv -f "$backup" "$file"
@@ -227,7 +232,7 @@ ${want}"
     return 0
 }
 
-# No download helper here any more (10, mises a jour): this script never
+# No download helper here any more (10, updates): this script never
 # fetches anything. In release mode every file comes from the directory the
 # panel prepared and verified; in source mode it compiles the tree it sits in.
 
@@ -239,6 +244,11 @@ fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+# The tree this script was unpacked from tells which names the panel fetched.
+case "$(basename "$REPO_DIR")" in
+    cyberhunter-source) ASSET_PREFIX="cyberhunter" ;;
+    *)                  ASSET_PREFIX="openkeel" ;;
+esac
 AGENT_SRC="$REPO_DIR/panel/agent"
 API_SRC="$REPO_DIR/panel/backend"
 CLI_SRC="$REPO_DIR/panel/cli"
@@ -301,7 +311,7 @@ fi
 # out by the security of the GitHub account that publishes it). The script re-checks the SHA-256 of
 # every file it installs below.
 if [ "$INSTALL_FROM_RELEASE" = "1" ]; then
-    if [ -z "${CYBERHUNTER_RELEASE_DIR:-}" ]; then
+    if [ -z "${OPENKEEL_RELEASE_DIR:-}" ]; then
         error "Release updates are started from the panel (Telemetry, Updates). To update by hand, build from source."
         exit 1
     fi
@@ -314,7 +324,7 @@ if [ "$INSTALL_FROM_RELEASE" != "1" ] && [ ! -d "$AGENT_SRC/src" ]; then
 fi
 
 echo ""
-echo -e "${GREEN}${BOLD}CyberHunter - Panel Updater${NC}"
+echo -e "${GREEN}${BOLD}openKeel Updater${NC}"
 echo ""
 
 # ── Release mode: re-check every file against checksums.txt ───────────────
@@ -326,7 +336,7 @@ echo ""
 # hashed, so the bytes that are installed are the bytes that were checked (no
 # window between the check and the use).
 #
-# The source tree this script runs from (<release>/cyberhunter-source) is
+# The source tree this script runs from (<release>/openkeel-source) is
 # checked too, fail closed: checksums.txt lists the archive, not its contents,
 # so the archive is MANDATORY here (the panel keeps it in the release
 # directory), its SHA-256 is checked, it is extracted to the staging directory
@@ -346,7 +356,7 @@ if [ "$INSTALL_FROM_RELEASE" = "1" ]; then
     case "$RELEASE_TAG" in
         [0-9]*) RELEASE_TAG="v$RELEASE_TAG" ;;
     esac
-    RELEASE_DIR="$CYBERHUNTER_RELEASE_DIR"
+    RELEASE_DIR="$OPENKEEL_RELEASE_DIR"
     CHECKSUMS="$RELEASE_DIR/checksums.txt"
     if [ ! -f "$CHECKSUMS" ]; then
         error "No checksums.txt in $RELEASE_DIR - refusing to install unverified files"
@@ -413,27 +423,27 @@ if [ "$INSTALL_FROM_RELEASE" = "1" ]; then
         (cd "$1" && LC_ALL=C find . -printf '%y %p\n' | LC_ALL=C sort \
             && LC_ALL=C find . -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum)
     }
-    verify_release_file "cyberhunter-agent-linux-${DL_ARCH}" "$STAGE_DIR/dockpanel-agent-new"
-    verify_release_file "cyberhunter-api-linux-${DL_ARCH}"   "$STAGE_DIR/dockpanel-api-new"
-    verify_release_file "cyberhunter-cli-linux-${DL_ARCH}"   "$STAGE_DIR/dockpanel-cli-new"
-    verify_release_file "cyberhunter-mcp-linux-${DL_ARCH}"   "$STAGE_DIR/dockpanel-mcp-new"
-    verify_release_file "cyberhunter-frontend.tar.gz"        "$STAGE_DIR/dockpanel-frontend.tar.gz"
+    verify_release_file "${ASSET_PREFIX}-agent-linux-${DL_ARCH}" "$STAGE_DIR/dockpanel-agent-new"
+    verify_release_file "${ASSET_PREFIX}-api-linux-${DL_ARCH}"   "$STAGE_DIR/dockpanel-api-new"
+    verify_release_file "${ASSET_PREFIX}-cli-linux-${DL_ARCH}"   "$STAGE_DIR/dockpanel-cli-new"
+    verify_release_file "${ASSET_PREFIX}-mcp-linux-${DL_ARCH}"   "$STAGE_DIR/dockpanel-mcp-new"
+    verify_release_file "${ASSET_PREFIX}-frontend.tar.gz"        "$STAGE_DIR/dockpanel-frontend.tar.gz"
     check_release_archive "$STAGE_DIR/dockpanel-frontend.tar.gz"
     # Mandatory, never "if it is still there": without it, nothing proves the
     # tree this script runs from is the one listed in checksums.txt.
-    verify_release_file "cyberhunter-source.tar.gz" "$STAGE_DIR/source.tar.gz"
-    check_release_archive "$STAGE_DIR/source.tar.gz" "cyberhunter-source"
+    verify_release_file "${ASSET_PREFIX}-source.tar.gz" "$STAGE_DIR/source.tar.gz"
+    check_release_archive "$STAGE_DIR/source.tar.gz" "${ASSET_PREFIX}-source"
     mkdir "$STAGE_DIR/source-check"
     tar -xzf "$STAGE_DIR/source.tar.gz" -C "$STAGE_DIR/source-check" --no-same-owner --no-same-permissions
-    if [ "$(tree_digest "$STAGE_DIR/source-check/cyberhunter-source")" != "$(tree_digest "$REPO_DIR")" ]; then
-        error "The source tree in $REPO_DIR differs from the verified cyberhunter-source.tar.gz - refusing to install"
+    if [ "$(tree_digest "$STAGE_DIR/source-check/${ASSET_PREFIX}-source")" != "$(tree_digest "$REPO_DIR")" ]; then
+        error "The source tree in $REPO_DIR differs from the verified ${ASSET_PREFIX}-source.tar.gz - refusing to install"
         exit 1
     fi
     rm -rf "$STAGE_DIR/source-check" "$STAGE_DIR/source.tar.gz"
     log "Verified the release source tree this updater runs from"
     for b in agent api cli mcp; do
         if [ "$(head -c 4 "$STAGE_DIR/dockpanel-${b}-new" | od -An -tx1 | tr -d ' \n')" != "7f454c46" ]; then
-            error "cyberhunter-${b}-linux-${DL_ARCH} is not an ELF executable - refusing to install"
+            error "${ASSET_PREFIX}-${b}-linux-${DL_ARCH} is not an ELF executable - refusing to install"
             exit 1
         fi
         chmod 0755 "$STAGE_DIR/dockpanel-${b}-new"
@@ -618,7 +628,7 @@ APT_EOF
         # already filled in; `$nrconf{override_rc} = {...}` would replace it
         # and drop the distro's own exclusions.
         cat > /etc/needrestart/conf.d/99-dockpanel.conf << 'NR_EOF'
-# Managed by CyberHunter - Panel - do not edit; rewritten by setup.sh/update.sh.
+# Managed by openKeel - do not edit; rewritten by setup.sh/update.sh.
 $nrconf{override_rc}{qr(^dockpanel-agent)} = 0;
 1;
 NR_EOF
@@ -725,7 +735,7 @@ fi
 
 cat > /etc/systemd/system/dockpanel-api.service << 'EOF'
 [Unit]
-Description=CyberHunter - Panel API
+Description=openKeel API
 After=network.target docker.service dockpanel-agent.service
 Wants=dockpanel-agent.service
 StartLimitBurst=5
@@ -1090,9 +1100,9 @@ for conf in /etc/nginx/sites-enabled/dockpanel-panel.conf /etc/nginx/conf.d/dock
     fi
 done
 
-# Les mises à jour reçoivent aussi le fichier de taille des variables : un vhost
-# écrit avant le nom de longueur fixe garde l'ancien nom jusqu'à sa reconstruction.
-# Toujours dans l'étape nginx-migrations : le rechargement qui suit en fait partie.
+# Updates get the variables size file too: a vhost written before the
+# fixed-length name keeps the former name until it is rebuilt.
+# Still in the nginx-migrations step: the reload that follows is part of it.
 ensure_nginx_variables_hash
 if [ "$NGINX_VARHASH_CHANGED" = "1" ]; then
     NGINX_NEEDS_RELOAD=1

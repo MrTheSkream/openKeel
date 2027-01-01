@@ -312,7 +312,7 @@ async fn run_scan(pool: &PgPool, member: &FleetMember, jwt_secret: &str) {
 /// Raise an alert when a certificate this scanner found to be expiring cannot be
 /// renewed. Deduped per site so the six-hourly scan cannot stack up duplicates
 /// alongside the auto-healer's own alert for the same certificate.
-/// A renewal CyberHunter - Panel deliberately did not perform, because the certificate is
+/// A renewal openKeel deliberately did not perform, because the certificate is
 /// not one it issued.
 ///
 /// Deliberately NOT `ssl_renewal_alert`. That helper's words are
@@ -343,7 +343,7 @@ async fn ssl_renewal_declined_alert(
         "warning",
         &format!("SSL certificate for {domain} needs renewing by you"),
         &format!(
-            "The certificate for {domain} is expiring, and CyberHunter - Panel did not renew it \
+            "The certificate for {domain} is expiring, and openKeel did not renew it \
              because it did not issue it: it was issued by {issuer}. Renewing here would \
              have replaced your certificate with a Let's Encrypt one. Renew it wherever it \
              was issued and upload the replacement under the site's SSL tab."
@@ -370,7 +370,7 @@ async fn ssl_renewal_alert(
         "critical",
         &format!("SSL renewal failed: {domain}"),
         &format!(
-            "The certificate for {domain} is expiring and CyberHunter - Panel could not renew \
+            "The certificate for {domain} is expiring and openKeel could not renew \
              it automatically: {reason}. The site will stop loading when the \
              certificate expires."
         ),
@@ -430,7 +430,7 @@ async fn ssl_dns01_downgraded_alert(
         &format!("SSL certificate downgraded: {domain}"),
         &format!(
             "The certificate for {domain} covered {losing} and could not be re-ordered over \
-             DNS-01 before it expired, so CyberHunter - Panel issued a single-name certificate for \
+             DNS-01 before it expired, so openKeel issued a single-name certificate for \
              {domain} instead. Any other name it covered is no longer covered."
         ),
         12,
@@ -675,7 +675,7 @@ pub(crate) async fn auto_fix_safe_findings(
                 {
                     tracing::info!(
                         "Auto-fix: NOT renewing {domain} - the installed certificate was \
-                         issued by {issuer}, not by CyberHunter - Panel. Renewing would replace it."
+                         issued by {issuer}, not by openKeel. Renewing would replace it."
                     );
                     ssl_renewal_declined_alert(pool, user_id, site_id, domain, &issuer).await;
                     continue;
@@ -783,7 +783,7 @@ pub(crate) async fn auto_fix_safe_findings(
                         .await
                     }
                     _ => {
-                        // DNS gate (conception 05 D3), as in `auto_renew_ssl`:
+                        // DNS gate, as in `auto_renew_ssl`:
                         // an unattended HTTP-01 order for a domain that resolves
                         // to none of this host's addresses cannot validate and
                         // only spends the CA's failed-validation allowance. No
@@ -1249,7 +1249,7 @@ async fn renew_stack_certificate(pool: &PgPool, member: &FleetMember, domain: &s
     if let Some(issuer) = crate::helpers::foreign_cert_issuer(&member.agent, domain).await {
         tracing::info!(
             "Auto-fix: NOT renewing the Compose stack certificate for {domain} - the installed \
-             certificate was issued by {issuer}, not by CyberHunter - Panel. Renewing would replace it."
+             certificate was issued by {issuer}, not by openKeel. Renewing would replace it."
         );
         return true;
     }
@@ -1284,7 +1284,7 @@ async fn renew_stack_certificate(pool: &PgPool, member: &FleetMember, domain: &s
         return true;
     }
 
-    // DNS gate (conception 05 D3): an unattended HTTP-01 order for a domain
+    // DNS gate: an unattended HTTP-01 order for a domain
     // that does not resolve here cannot validate. Nothing written; the next
     // scan asks again.
     if crate::helpers::dns_gate_for(pool, member.id, domain).await == crate::helpers::DnsGate::Skip {
@@ -1426,7 +1426,7 @@ async fn renew_stack_certificate(pool: &PgPool, member: &FleetMember, domain: &s
                 &stack_renewal_state_key(domain),
                 &format!("SSL renewal recovered: {domain}"),
                 &format!(
-                    "CyberHunter - Panel renewed the certificate for the Compose stack on {domain}. \
+                    "openKeel renewed the certificate for the Compose stack on {domain}. \
                      The earlier renewal failure is resolved."
                 ),
             )
@@ -1456,7 +1456,7 @@ async fn renew_stack_certificate(pool: &PgPool, member: &FleetMember, domain: &s
                 "critical",
                 &format!("SSL renewal failed: {domain}"),
                 &format!(
-                    "The certificate for the Compose stack on {domain} is expiring and CyberHunter - Panel \
+                    "The certificate for the Compose stack on {domain} is expiring and openKeel \
                      could not renew it automatically: {e}. The stack will stop loading over \
                      HTTPS when the certificate expires. Redeploying the stack reissues it."
                 ),
@@ -1575,7 +1575,7 @@ async fn renew_docker_app_certificate(pool: &PgPool, member: &FleetMember, domai
     if let Some(issuer) = crate::helpers::foreign_cert_issuer(&member.agent, domain).await {
         tracing::info!(
             "Auto-fix: NOT renewing the Docker app certificate for {domain} - the installed \
-             certificate was issued by {issuer}, not by CyberHunter - Panel. Renewing would replace it."
+             certificate was issued by {issuer}, not by openKeel. Renewing would replace it."
         );
         return true;
     }
@@ -1601,7 +1601,7 @@ async fn renew_docker_app_certificate(pool: &PgPool, member: &FleetMember, domai
         return true;
     }
 
-    // DNS gate (conception 05 D3): an unattended HTTP-01 order for a domain
+    // DNS gate: an unattended HTTP-01 order for a domain
     // that does not resolve here cannot validate. Nothing written; the next
     // scan asks again.
     if crate::helpers::dns_gate_for(pool, member.id, domain).await == crate::helpers::DnsGate::Skip {
@@ -1675,7 +1675,7 @@ async fn renew_docker_app_certificate(pool: &PgPool, member: &FleetMember, domai
                 &docker_app_renewal_state_key(domain),
                 &format!("SSL renewal recovered: {domain}"),
                 &format!(
-                    "CyberHunter - Panel renewed the certificate for the Docker app on {domain}. The \
+                    "openKeel renewed the certificate for the Docker app on {domain}. The \
                      earlier renewal failure is resolved."
                 ),
             )
@@ -1693,7 +1693,7 @@ async fn renew_docker_app_certificate(pool: &PgPool, member: &FleetMember, domai
                 "critical",
                 &format!("SSL renewal failed: {domain}"),
                 &format!(
-                    "The certificate for the Docker app on {domain} is expiring and CyberHunter - Panel \
+                    "The certificate for the Docker app on {domain} is expiring and openKeel \
                      could not renew it automatically: {e}. The app will stop loading over HTTPS \
                      when the certificate expires. Redeploying the app reissues it."
                 ),

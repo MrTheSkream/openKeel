@@ -392,7 +392,7 @@ pub async fn alert_suspicious_ip(
 pub async fn alert_lockdown(pool: &PgPool, reason: &str, triggered_by: &str) {
     let subject = "🔒 EMERGENCY: System Lockdown Activated";
     let message = format!(
-        "CyberHunter - Panel has entered lockdown mode.\n\
+        "openKeel has entered lockdown mode.\n\
          Triggered by: {triggered_by}\n\
          Reason: {reason}\n\
          All terminals disabled. Registration blocked.\n\

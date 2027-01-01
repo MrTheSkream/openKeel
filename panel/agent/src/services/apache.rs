@@ -50,7 +50,15 @@ pub const LOOPBACK_CERT: &str = "/etc/apache2/ssl/cyberhunter-loopback.crt";
 pub const LOOPBACK_KEY: &str = "/etc/apache2/ssl/cyberhunter-loopback.key";
 
 /// First line of every file the panel writes under /etc/apache2.
-pub const MANAGED_HEADER: &str = "# Managed by CyberHunter - Panel. Do not edit by hand.";
+pub const MANAGED_HEADER: &str = "# Managed by openKeel. Do not edit by hand.";
+/// The same line as written before the project became openKeel. Files that
+/// carry it are still this panel's own.
+const LEGACY_MANAGED_HEADER: &str = "# Managed by CyberHunter - Panel. Do not edit by hand.";
+
+/// True when `content` starts with this panel's header, current or former.
+pub fn has_managed_header(content: &str) -> bool {
+    content.starts_with(MANAGED_HEADER) || content.starts_with(LEGACY_MANAGED_HEADER)
+}
 
 /// Where per-site Apache vhosts live (written directly, no a2ensite).
 pub const SITES_DIR: &str = "/etc/apache2/sites-enabled";
@@ -182,7 +190,7 @@ pub fn document_root(root: Option<&str>, domain: &str) -> String {
 /// True when `path` is a file this panel wrote (first line is the header).
 pub fn is_managed_vhost(path: &str) -> bool {
     std::fs::read_to_string(path)
-        .map(|c| c.starts_with(MANAGED_HEADER))
+        .map(|c| has_managed_header(&c))
         .unwrap_or(false)
 }
 
@@ -228,7 +236,7 @@ pub fn request_timeout_s(pool: Option<&crate::services::php_pool::PhpPool>) -> u
 /// The `ProxyTimeout` of a panel-managed vhost body (`None` for a file the
 /// panel did not write, or one without the directive).
 pub fn proxy_timeout_in_vhost(content: &str) -> Option<u32> {
-    if !content.starts_with(MANAGED_HEADER) {
+    if !has_managed_header(content) {
         return None;
     }
     content.lines().find_map(|l| {
@@ -524,7 +532,7 @@ fn vhost_file(body: &str) -> String {
 /// recognisable block). The result is exactly what [`render_apache_vhost`]
 /// gives for the same site. Pure.
 pub fn vhost_with_ssl_twin(content: &str) -> Option<String> {
-    if !content.starts_with(MANAGED_HEADER)
+    if !has_managed_header(content)
         || content.contains(&format!("<VirtualHost {SSL_LISTEN_ADDR}>"))
     {
         return None;
@@ -1004,7 +1012,7 @@ pub fn foreign_apache_reason(
     ss_output: &str,
     active: bool,
 ) -> Option<String> {
-    let managed = ports_conf.is_some_and(|c| c.starts_with(MANAGED_HEADER));
+    let managed = ports_conf.is_some_and(has_managed_header);
     let mut public = public_apache_listeners(ss_output);
     if !managed && active {
         for l in public_listens_in_ports_conf(ports_conf.unwrap_or("")) {
@@ -1369,7 +1377,7 @@ mod tests {
     CustomLog /dev/null common
 ";
         let expected = format!(
-            "# Managed by CyberHunter - Panel. Do not edit by hand.
+            "# Managed by openKeel. Do not edit by hand.
 <VirtualHost 127.0.0.1:8091>
 {body}</VirtualHost>
 # The same site for requests nginx received over HTTPS: mod_ssl makes

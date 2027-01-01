@@ -186,7 +186,7 @@ pub async fn update_settings(
 // ── Helpers ─────────────────────────────────────────────────────────────
 
 fn generate_token() -> String {
-    // 256 bits of entropy via two UUIDs. "dpms_" = CyberHunter - Panel Metrics Scrape.
+    // 256 bits of entropy via two UUIDs. "dpms_" = openKeel Metrics Scrape.
     format!(
         "dpms_{}{}",
         Uuid::new_v4().simple(),

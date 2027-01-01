@@ -3,7 +3,7 @@
 //! Builds tar.gz triplets containing:
 //!   binaries/   - agent + api + cli + mcp binary copies
 //!   frontend/   - the served frontend (`dist/`)
-//!   db/         - gzipped pg_dump of the CyberHunter - Panel database
+//!   db/         - gzipped pg_dump of the openKeel database
 //!   etc/        - copy of /etc/dockpanel, minus the update token
 //!   metadata.json - provenance (from_version, trigger, operator)
 //!

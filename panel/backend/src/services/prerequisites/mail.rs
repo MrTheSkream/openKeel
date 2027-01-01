@@ -47,7 +47,7 @@ use super::copy::{
 use super::{DnsRecordHint, PrereqResult, Remediation};
 use crate::safe_cmd::safe_command;
 
-/// The DKIM selector CyberHunter - Panel uses when a domain doesn't record its own.
+/// The DKIM selector openKeel uses when a domain doesn't record its own.
 pub const DEFAULT_DKIM_SELECTOR: &str = "dockpanel";
 
 /// Turn a stored DKIM public key (PEM) into its DNS TXT value.
@@ -74,14 +74,14 @@ pub fn dkim_txt_value(public_key_pem: &str) -> String {
 /// because it is not what this product deploys:
 ///
 /// * `auto_create_mail_dns` publishes `A <domain>` and `MX <domain> → <domain>`,
-///   so every domain CyberHunter - Panel has ever configured automatically uses the apex.
+///   so every domain openKeel has ever configured automatically uses the apex.
 ///   Describing a different topology would report all of them as broken.
 /// * The auto-SSL step immediately after issues a certificate for `<domain>` over
 ///   HTTP-01, which requires the apex A record to exist. Moving the mail host to
 ///   a subdomain would silently break certificate issuance for new mail domains.
 ///
 /// Postfix's `myhostname` is left at the distro default and never pinned by
-/// CyberHunter - Panel, so neither topology is enforced by the mail stack - which is
+/// openKeel, so neither topology is enforced by the mail stack - which is
 /// exactly why the check accepts both (see [`record_satisfies`]) while we only
 /// ever *advise* one.
 // The single-address form (apex and send address equal): the pre-multi-IP
@@ -96,8 +96,7 @@ pub fn mail_records(
     mail_records_for(domain, selector, dkim_public_key, server_ip, server_ip)
 }
 
-/// [`mail_records`] for a domain whose apex and send addresses differ (multi-IP,
-/// conception/01-multi-ip.md §5.3): `a_ip` is the apex A record - the same-named
+/// [`mail_records`] for a domain whose apex and send addresses differ (multi-IP): `a_ip` is the apex A record - the same-named
 /// site's address when there is one, else the send address - and `spf_ip` is the
 /// address mail is sent FROM, which SPF `ip4:` must authorise. Both come from
 /// `services::server_ips::mail_dns_addresses_for`.
@@ -256,7 +255,7 @@ async fn lookup(record: &DnsRecordHint) -> Option<Vec<String>> {
 /// `Warning`, never `Blocking`, and that follows the governing rule rather than
 /// timidity: nothing in the panel is gated on this. Mail already flows without
 /// these records - badly. The consequence of a missing SPF record is that other
-/// people's servers form a judgement about you, which CyberHunter - Panel cannot refuse on
+/// people's servers form a judgement about you, which openKeel cannot refuse on
 /// your behalf. There is no control to disable, so there is nothing to block;
 /// what there is, is a domain quietly landing in spam folders with nothing
 /// anywhere in the product saying so.
@@ -358,7 +357,7 @@ pub async fn check_mail_dns_published_for(
 /// A domain whose DKIM keys never generated can't sign anything.
 ///
 /// Surfaced separately because the fix is different in kind: it is an action in
-/// CyberHunter - Panel, not a record at the registrar. `create_domain` logs a warning and
+/// openKeel, not a record at the registrar. `create_domain` logs a warning and
 /// stores the domain anyway when generation fails, so this state is reachable and
 /// otherwise invisible.
 pub fn check_dkim_key_present(domain: &str, dkim_public_key: Option<&str>) -> PrereqResult {

@@ -131,7 +131,7 @@ const HOSTS: [&str; 2] = ["localhost", "127.0.0.1"];
 /// The panel-managed server options (D1). `sql_mode: None` = MariaDB defaults.
 pub fn render_cnf(sql_mode: Option<&str>) -> String {
     let mut s = String::from(
-        "# Managed by CyberHunter - Panel (shared local MariaDB). Rewritten by the panel:\n\
+        "# Managed by openKeel (shared local MariaDB). Rewritten by the panel:\n\
          # change sql_mode from the Databases page, not here.\n\
          [mysqld]\n\
          bind-address=127.0.0.1\n\

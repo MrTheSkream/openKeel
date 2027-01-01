@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# CyberHunter - Panel - update the AGENT binary on a remote (agent-only) server.
+# openKeel - update the AGENT binary on a remote (agent-only) server.
 #
 # This is what a fleet rolling update actually runs on each member box. It is
 # compiled into dockpanel-agent (`include_str!`) and written to

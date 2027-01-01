@@ -934,7 +934,7 @@ export default function Dashboard() {
         <div className="rounded-lg border border-rust-500/30 bg-rust-500/10 px-4 py-3 flex flex-wrap items-center gap-3">
           <svg className="w-[18px] h-[18px] text-rust-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
           <span className="flex-[1_1_260px] min-w-0 text-dark-100">
-            <strong>CyberHunter - Panel v{updateInfo.update_available_version}</strong> is available
+            <strong>openKeel v{updateInfo.update_available_version}</strong> is available
             <span className="text-dark-400 ml-1">(current: v{updateInfo.current_version})</span>
           </span>
           <Link to="/telemetry?tab=updates" className="inline-flex items-center min-h-9 px-3.5 bg-rust-500/20 hover:bg-rust-500/30 text-rust-300 rounded-md text-[13px] font-semibold transition-colors whitespace-nowrap">
@@ -1070,7 +1070,7 @@ export default function Dashboard() {
           <div className="bg-dark-800 border border-dark-700 rounded-xl! shadow-none! px-5 py-5 sm:px-[22px] flex flex-col gap-4 animate-fade-up">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="flex flex-col gap-1 min-w-0">
-                <h3 className="text-[18px] font-bold text-dark-50">Welcome to CyberHunter - Panel</h3>
+                <h3 className="text-[18px] font-bold text-dark-50">Welcome to openKeel</h3>
                 <p className="text-[13px] text-dark-300">Complete these steps to set up your server. <span className="text-rust-400 font-semibold">{completed}/{steps.length} done</span></p>
               </div>
               <div className="flex items-center gap-1 -mr-2.5">

@@ -1043,7 +1043,7 @@ mod tests {
     fn the_synchronous_refusals_come_in_contract_order() {
         use axum::http::StatusCode;
         let r = |t, full, url| preflight(t, full, url).map_err(|e| (e.status_code(), e.to_string()));
-        // No compiled key is needed any more (conception 12, D6).
+        // No compiled key is needed any more.
         assert!(r("v3.0.0", false, true).is_ok());
         assert_eq!(r("latest", true, false).unwrap_err().0, StatusCode::BAD_REQUEST);
         assert_eq!(

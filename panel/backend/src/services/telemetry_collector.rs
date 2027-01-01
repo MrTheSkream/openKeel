@@ -5,7 +5,7 @@
 //! 2. Stores error/warning events in the telemetry_events table
 //! 3. Sends unsent events to the configured remote endpoint (opt-in)
 //! 4. Cleans up old events based on retention settings
-//! 5. Checks the configured release repository for CyberHunter - Panel
+//! 5. Checks the configured release repository for openKeel
 //!    updates (see `release_fetch` and `update_source`; nothing is requested
 //!    while updates are not configured)
 
@@ -243,7 +243,7 @@ async fn send_pending_events(pool: &PgPool, endpoint: &str) {
         client
             .post(endpoint)
             .header("Content-Type", "application/json")
-            .header("User-Agent", format!("CyberHunter-Panel/{}", env!("CARGO_PKG_VERSION")))
+            .header("User-Agent", format!("openKeel/{}", env!("CARGO_PKG_VERSION")))
             .json(&payload)
             .send(),
     )
@@ -500,7 +500,7 @@ pub async fn check_for_updates_inner<A: ReleaseApi>(
             )
             .await;
             tracing::info!(
-                "CyberHunter - Panel update available ({channel} channel): v{current_version} -> v{latest_version}"
+                "openKeel update available ({channel} channel): v{current_version} -> v{latest_version}"
             );
             CheckOutcome {
                 checked_at: String::new(),

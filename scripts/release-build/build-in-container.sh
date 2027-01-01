@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# CyberHunter - Panel - compile release binaries INSIDE the release build image
+# openKeel - compile release binaries INSIDE the release build image
 # (scripts/release-build/Dockerfile, Ubuntu 22.04, glibc 2.35).
 #
 # Usage (from scripts/release.sh, source tree on stdin):
@@ -8,7 +8,7 @@
 #       -v dp-cargo-registry:/usr/local/cargo/registry \
 #       -v <target volume>:/target \
 #       -v <output dir>:/out \
-#       cyberhunter-release-build:<n> build-in-container.sh [--arm64] [crate...]
+#       openkeel-release-build:<n> build-in-container.sh [--arm64] [crate...]
 #
 #   crate: agent backend cli mcp (default: all four). Each crate has its own
 #   target directory under /target, so a persistent volume lets an interrupted
@@ -17,7 +17,7 @@
 # The source comes from `git archive` on stdin, never from a Windows bind
 # mount: no CRLF conversion, no path conversion, exactly the committed tree.
 #
-# Writes /out/cyberhunter-<role>-linux-<arch> (role: agent api cli mcp) and
+# Writes /out/openkeel-<role>-linux-<arch> (role: agent api cli mcp) and
 # runs check-glibc.sh on each; the first refusal stops the build.
 set -euo pipefail
 
@@ -63,7 +63,7 @@ for crate in "${CRATES[@]}"; do
         echo "=== release build: panel/$crate ($triple)" >&2
         export CARGO_TARGET_DIR="/target/$crate"
         (cd "$SRC/panel/$crate" && cargo build --release --locked --target "$triple")
-        out="/out/cyberhunter-${role}-linux-${arch}"
+        out="/out/openkeel-${role}-linux-${arch}"
         cp "$CARGO_TARGET_DIR/$triple/release/$bin" "$out"
         chmod 0755 "$out"
         check-glibc.sh "$out" 2.35

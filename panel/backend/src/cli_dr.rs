@@ -1,5 +1,5 @@
 //! `dockpanel-api dr list|restore`: disaster recovery from the command line of
-//! a freshly installed machine (lot 2, step 2.5). Runs BEFORE any configuration
+//! a freshly installed machine (batch 2, step 2.5). Runs BEFORE any configuration
 //! is read (no api.env, no database needed), like `--version`.
 //!
 //! ```text

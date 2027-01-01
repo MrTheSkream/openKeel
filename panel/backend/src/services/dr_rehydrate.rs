@@ -1,4 +1,4 @@
-//! "Restore sites and databases from remote backups" (lot 2, step 2.6).
+//! "Restore sites and databases from remote backups" (batch 2, step 2.6).
 //!
 //! After the panel itself is back on a new machine (step 2.5), its database
 //! lists every site and database backup with the destination it was sent to,
@@ -19,7 +19,7 @@
 //!
 //! Sites first (their archives carry their databases), then the database
 //! dumps, except one older than a site archive restored in this pass that
-//! carried it. App data volumes (lot 1), mail and DNS (lot 3) have their own
+//! carried it. App data volumes (batch 1), mail and DNS (batch 3) have their own
 //! restores: docs/guides/disaster-recovery.md gives the order.
 
 use std::path::{Path, PathBuf};

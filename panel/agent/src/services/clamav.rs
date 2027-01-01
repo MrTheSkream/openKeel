@@ -136,7 +136,7 @@ pub fn apply_settings(conf: &str) -> String {
         }
     }
     if done.iter().any(|d| !d) {
-        out.push("# Set by CyberHunter - Panel".to_string());
+        out.push("# Set by openKeel".to_string());
         for (i, (k, v)) in SETTINGS.iter().enumerate() {
             if !done[i] {
                 out.push(format!("{k} {v}"));
@@ -305,7 +305,7 @@ pub fn db_files_present(dir: &Path) -> usize {
 /// `/etc/rspamd/local.d/antivirus.conf` (06-clamav.md §3).
 pub fn render_rspamd_antivirus(socket: &str) -> String {
     format!(
-        "# Managed by CyberHunter - Panel. Do not edit by hand.\n\
+        "# Managed by openKeel. Do not edit by hand.\n\
 clamav {{\n  \
 type = \"clamav\";\n  \
 servers = \"{socket}\";\n  \
@@ -319,7 +319,7 @@ message = '${{SCANNER}}: virus found: \"${{VIRUS}}\"';\n\
 }
 
 pub const SOCKET_DROPIN_BODY: &str =
-    "# Managed by CyberHunter - Panel.\n[Socket]\nSocketMode=0660\nSocketGroup=clamav\n";
+    "# Managed by openKeel.\n[Socket]\nSocketMode=0660\nSocketGroup=clamav\n";
 
 // ── clamd socket client ─────────────────────────────────────────────────────
 

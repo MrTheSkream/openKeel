@@ -395,7 +395,7 @@ pub async fn restore(
         // to remove.
         if site_has_dbs && !archive_has_dbs {
             emit("databases", "This backup contains files only", "error", Some(
-                "It was made before CyberHunter - Panel included databases in site backups, or its database dump failed. \
+                "It was made before openKeel included databases in site backups, or its database dump failed. \
                  Your site's database will NOT be restored and its content will stay as it is now. \
                  Restore the database separately from the Databases page if that is what you need."
                     .to_string(),

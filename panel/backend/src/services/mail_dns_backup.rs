@@ -1,4 +1,4 @@
-//! Mail and DNS backups (Backup Orchestrator, lot 3): what the policy executor
+//! Mail and DNS backups (Backup Orchestrator, batch 3): what the policy executor
 //! and the restore routes share.
 //!
 //! * the archive names and the remote retention spec of the four families
@@ -670,7 +670,7 @@ fn is_selector(s: &str) -> bool {
 
 pub fn parse_mail_manifest(v: &serde_json::Value) -> Result<MailManifest, String> {
     if v.get("format").and_then(|f| f.as_str()) != Some(MANIFEST_FORMAT) {
-        return Err("the archive does not hold a DockPanel mail manifest".to_string());
+        return Err("the archive does not hold an openKeel mail manifest".to_string());
     }
     let s = |o: &serde_json::Value, k: &str| o.get(k).and_then(|x| x.as_str()).map(str::to_string);
     let b = |o: &serde_json::Value, k: &str, d: bool| o.get(k).and_then(|x| x.as_bool()).unwrap_or(d);

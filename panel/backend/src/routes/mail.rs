@@ -33,7 +33,7 @@ pub struct MailDomain {
     /// `"forced"` | `"site"` | `"primary"`. Response-only, see [`fill_send_ips`].
     #[sqlx(default)]
     pub send_ip_source: String,
-    /// Certificate of `mail.<domain>` presented by SNI (conception 14, D4):
+    /// Certificate of `mail.<domain>` presented by SNI:
     /// `none` | `pending_dns` | `active` | `imported` | `failed`.
     pub host_cert_status: String,
     pub host_cert_expiry: Option<chrono::DateTime<chrono::Utc>>,
@@ -680,7 +680,7 @@ pub async fn set_send_ip(
 }
 
 /// POST /api/mail/domains/{id}/host-cert/retry - issue `mail.<domain>` now
-/// (conception 14, D9/D11 "Retry now").
+///.
 ///
 /// The same authorisation as every other write on a mail domain
 /// ([`mail_domain_agent_for_caller`], admin only). The delay between two attempts
@@ -1403,9 +1403,9 @@ pub enum MailCertVerdict {
 /// What occupies the certificate file, in the words the operator is shown.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MailCertBlocker {
-    /// A CyberHunter - Panel-issued DNS-01 certificate that also covers subdomains.
+    /// A openKeel-issued DNS-01 certificate that also covers subdomains.
     Wildcard,
-    /// A certificate CyberHunter - Panel did not issue (uploaded, commercial, Origin CA).
+    /// A certificate openKeel did not issue (uploaded, commercial, Origin CA).
     Foreign,
 }
 
@@ -1538,8 +1538,8 @@ async fn provision_mail_host_cert(
         return;
     }
 
-    // One issuance per site at a time (`services::issuance_lock`, conception 14
-    // D5): `/ssl/provision/{domain}` writes the same-named site's certificate and
+    // One issuance per site at a time (`services::issuance_lock`):
+    // `/ssl/provision/{domain}` writes the same-named site's certificate and
     // vhost, so it is held from the order to `rebuild_vhost_for_domain` below,
     // as `routes/sites.rs` does for the auto-SSL at creation. "Already issued"
     // means only "the issuance we waited for gave the site its certificate": a
@@ -1633,7 +1633,7 @@ async fn announce_mail_cert_conflict(
              start serving a certificate that does not cover it"
         ),
         MailCertBlocker::Foreign => format!(
-            "the certificate installed for {domain} was not issued by CyberHunter - Panel. \
+            "the certificate installed for {domain} was not issued by openKeel. \
              Issuing over it would destroy a certificate somebody installed \
              deliberately"
         ),
@@ -1649,7 +1649,7 @@ async fn announce_mail_cert_conflict(
          where the consequences are shown before anything is replaced."
     } else {
         "If the mail host needs one of its own, replace the certificate deliberately at its \
-         source (the Compose stack or template that manages it) - CyberHunter - Panel will not do it \
+         source (the Compose stack or template that manages it) - openKeel will not do it \
          automatically."
     };
 
@@ -1663,7 +1663,7 @@ async fn announce_mail_cert_conflict(
         "warning",
         &format!("Mail certificate not issued: {domain}"),
         &format!(
-            "CyberHunter - Panel did not issue a certificate for the mail host {domain}, because \
+            "openKeel did not issue a certificate for the mail host {domain}, because \
              {because}. Mail for this domain will use the certificate already installed. \
              {remedy}"
         ),
@@ -2612,7 +2612,7 @@ pub async fn mailbox_backup_delete(
     Ok(Json(serde_json::json!({ "ok": true })))
 }
 
-// ── Mail backups from the Backup Orchestrator (lot 3) ───────────────────
+// ── Mail backups from the Backup Orchestrator (batch 3) ───────────────────
 
 /// One `mail_backups` row a restore reads.
 #[derive(sqlx::FromRow)]

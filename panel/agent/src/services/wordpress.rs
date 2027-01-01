@@ -382,7 +382,7 @@ impl CanonicalUrlOutcome {
 /// Decide whether a stored canonical URL should be moved to HTTPS.
 ///
 /// Returns the replacement only when the stored value is exactly the plain-HTTP
-/// form of this vhost's own domain - the state CyberHunter - Panel itself creates when it
+/// form of this vhost's own domain - the state openKeel itself creates when it
 /// installs a site before the certificate exists. Any other value (a different
 /// host, a sub-path, an already-secure URL) was chosen by the operator and is
 /// left alone: promoting it would silently repoint someone's site.

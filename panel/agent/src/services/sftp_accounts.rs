@@ -50,7 +50,7 @@ const RESERVED_USERNAMES: &[&str] = &[
     "messagebus", "syslog", "systemd-network", "systemd-resolve", "systemd-timesync",
     "_apt", "nginx", "apache", "apache2", "httpd", "postfix", "postdrop", "dovecot",
     "dovenull", "vmail", "opendkim", "rspamd", "redis", "mysql", "mariadb", "postgres",
-    "docker", "ftp", "sftp", "admin", "administrator", "dockpanel", "cyberhunter",
+    "docker", "ftp", "sftp", "admin", "administrator", "dockpanel", "cyberhunter", "openkeel",
     "clamav", "bind", "named", "pdns", "fail2ban", "ubuntu", "debian", "operator",
     SFTP_GROUP,
 ];
@@ -752,7 +752,7 @@ async fn provision_steps(
     let unit_name = mount_unit_name(&content_dir).await?;
     let unit = format!(
         "[Unit]\n\
-         Description=CyberHunter - Panel SFTP jail content mount: {domain}\n\
+         Description=openKeel SFTP jail content mount: {domain}\n\
          \n\
          [Mount]\n\
          What={site_dir}\n\
@@ -1001,7 +1001,7 @@ async fn ensure_sshd_dropin(undo: &mut UndoLog) -> Result<(), String> {
     }
     undo.push(UndoStep::SshdDropin);
     let block = format!(
-        "# Managed by CyberHunter - Panel - per-site SFTP jails (GH #108). Do not edit by hand;\n\
+        "# Managed by openKeel - per-site SFTP jails (GH #108). Do not edit by hand;\n\
          # regenerated the next time a site's SFTP account is enabled/disabled.\n\
          Match Group {SFTP_GROUP}\n\
          \tChrootDirectory %h\n\

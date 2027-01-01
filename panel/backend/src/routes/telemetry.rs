@@ -509,7 +509,7 @@ pub async fn clear_events(
 
 // ── Update Status ──────────────────────────────────────────────────────
 
-/// GET /api/telemetry/update-status - Check if a CyberHunter - Panel update is available (admin only).
+/// GET /api/telemetry/update-status - Check if a openKeel update is available (admin only).
 pub async fn update_status(
     State(state): State<AppState>,
     AdminUser(_claims): AdminUser,

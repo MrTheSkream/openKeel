@@ -581,7 +581,7 @@ fn judge_built_image(gate: &str, r: &ImageScanResult) -> BuiltImageGate {
 
 // ── Internal helpers ────────────────────────────────────────────────────
 
-/// Look up the Docker image for a running CyberHunter - Panel-managed app by name.
+/// Look up the Docker image for a running openKeel-managed app by name.
 async fn resolve_app_image(
     agent: &crate::services::agent::AgentHandle,
     app_name: &str,

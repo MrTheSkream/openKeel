@@ -9,7 +9,7 @@
 //! 2. the binary's SHA-256 equals that entry, it is within the size limit,
 //!    and it is an ELF file.
 //!
-//! There is no signature (conception 12, D6): these checks catch a corrupted
+//! There is no signature: these checks catch a corrupted
 //! or truncated transfer, not a release published by whoever controls the
 //! release repository, nor a panel that serves a consistent but altered pair.
 //! `agent-self-update.sh` then only re-checks the SHA-256 it is handed, on a
@@ -177,7 +177,7 @@ pub fn arch_label(arch: &str) -> Option<&'static str> {
 
 /// The agent asset name for this machine.
 pub fn agent_asset_name() -> Option<String> {
-    arch_label(std::env::consts::ARCH).map(|a| format!("cyberhunter-agent-linux-{a}"))
+    arch_label(std::env::consts::ARCH).map(|a| format!("openkeel-agent-linux-{a}"))
 }
 
 /// `{central}/api/agent/release/{tag}/{name}`.
@@ -211,7 +211,7 @@ pub fn release_url(central: &str, tag: &str, name: &str) -> String {
 
 /// Where the verified binary for `tag` is staged.
 pub fn staged_path(tag: &str) -> PathBuf {
-    Path::new(STAGING_DIR).join(format!("cyberhunter-agent-{}", normalize_tag(tag)))
+    Path::new(STAGING_DIR).join(format!("openkeel-agent-{}", normalize_tag(tag)))
 }
 
 /// Map a non-200 answer from the panel. A 409 carrying
@@ -375,7 +375,7 @@ mod tests {
     use super::*;
 
     const CHECKSUMS: &[u8] = include_bytes!("testdata/release/checksums.txt");
-    const FAKE_AGENT: &[u8] = include_bytes!("testdata/release/cyberhunter-agent-linux-amd64");
+    const FAKE_AGENT: &[u8] = include_bytes!("testdata/release/openkeel-agent-linux-amd64");
     const H: &str = "a960c613f821aa1ae6bbe7f00d1c25adcfe461be108408a23add1f194b2a0303";
 
     // ── checksums.txt ────────────────────────────────────────────────────
@@ -383,7 +383,7 @@ mod tests {
     fn a_valid_manifest_parses() {
         let m = parse_checksums(CHECKSUMS).unwrap();
         assert_eq!(m.len(), 3);
-        assert_eq!(m["cyberhunter-agent-linux-amd64"], H);
+        assert_eq!(m["openkeel-agent-linux-amd64"], H);
     }
 
     #[test]
@@ -394,10 +394,10 @@ mod tests {
 
     #[test]
     fn malformed_manifests_are_refused() {
-        let line = format!("{H}  cyberhunter-agent-linux-amd64");
+        let line = format!("{H}  openkeel-agent-linux-amd64");
         let cases: Vec<(String, &str)> = vec![
             (format!("{line}\n{line}\n"), "duplicate"),
-            (format!("{H} cyberhunter-agent-linux-amd64\n"), "one space"),
+            (format!("{H} openkeel-agent-linux-amd64\n"), "one space"),
             (format!("{}  x\n", H.to_uppercase()), "uppercase"),
             (format!("{H}  dir/file\n"), "slash"),
             (format!("{line}\r\n"), "carriage return"),
@@ -422,7 +422,7 @@ mod tests {
         assert!(parse_checksums(&big).unwrap_err().contains("bytes"));
     }
 
-    /// No signature is asked for any more (conception 12, D6): the agent
+    /// No signature is asked for any more: the agent
     /// fetches `checksums.txt` and its binary, nothing else, and the manifest
     /// is parsed strictly before the binary is even requested.
     #[test]
@@ -442,7 +442,7 @@ mod tests {
     #[test]
     fn the_binary_must_match_its_manifest_entry_and_be_elf() {
         let m = parse_checksums(CHECKSUMS).unwrap();
-        let name = "cyberhunter-agent-linux-amd64";
+        let name = "openkeel-agent-linux-amd64";
         assert_eq!(check_agent_binary(&m, name, FAKE_AGENT).unwrap(), H);
 
         let mut tampered = FAKE_AGENT.to_vec();
@@ -463,7 +463,7 @@ mod tests {
 
         // No entry at all.
         assert!(matches!(
-            check_agent_binary(&m, "cyberhunter-agent-linux-arm64", FAKE_AGENT),
+            check_agent_binary(&m, "openkeel-agent-linux-arm64", FAKE_AGENT),
             Err(ReleaseError::Incomplete(_))
         ));
     }
@@ -485,8 +485,8 @@ mod tests {
         );
         let asset = agent_asset_name().expect("tests run on amd64 or arm64");
         let want = match std::env::consts::ARCH {
-            "x86_64" => "cyberhunter-agent-linux-amd64",
-            _ => "cyberhunter-agent-linux-arm64",
+            "x86_64" => "openkeel-agent-linux-amd64",
+            _ => "openkeel-agent-linux-arm64",
         };
         assert_eq!(asset, want);
         assert_eq!(arch_label("x86_64"), Some("amd64"));
@@ -494,7 +494,7 @@ mod tests {
         assert_eq!(arch_label("riscv64"), None);
         assert_eq!(
             staged_path("3.0.0"),
-            Path::new("/var/lib/dockpanel/agent-release/cyberhunter-agent-v3.0.0")
+            Path::new("/var/lib/dockpanel/agent-release/openkeel-agent-v3.0.0")
         );
     }
 

@@ -730,7 +730,7 @@ export default function BackupOrchestrator() {
     { key: "verifications", label: "Verifications" },
     { key: "drills", label: "Drills" },
     { key: "destinations", label: "Destinations" },
-    { key: "recovery", label: "Accès de récupération" },
+    { key: "recovery", label: "Recovery access" },
   ];
 
   if (loading) {
@@ -1526,7 +1526,7 @@ function ExcludedTargetsSection({ policyId, value, onChange }: {
     const q = policyId ? `?policy_id=${encodeURIComponent(policyId)}` : "";
     api.get<PolicyTargetsResponse>(`/backup-orchestrator/policies/targets${q}`)
       .then(r => { if (!cancelled) setTargets(r.targets); })
-      .catch(e => { if (!cancelled) setError(e instanceof Error ? e.message : "Échec du chargement"); });
+      .catch(e => { if (!cancelled) setError(e instanceof Error ? e.message : "Loading failed"); });
     return () => { cancelled = true; };
   }, [policyId]);
 
@@ -1538,19 +1538,19 @@ function ExcludedTargetsSection({ policyId, value, onChange }: {
 
   return (
     <div className="text-sm font-mono pt-2 border-t border-dark-600">
-      <p className="text-xs font-medium text-dark-100 mb-1">Données d'applications exclues</p>
+      <p className="text-xs font-medium text-dark-100 mb-1">Excluded application data</p>
       <p className="text-[11px] text-dark-300 mb-2">
-        Cochez une cible pour ne plus la sauvegarder. Ses archives existantes sont conservées telles quelles
-        (la rétention ne les supprime pas).
+        Tick a target to stop backing it up. Its existing archives are kept as they are
+        (retention does not delete them).
       </p>
       {error && (
         <p className="text-[11px] text-warn-400">
-          Impossible de lister les données d'applications : {error}. Les exclusions actuelles sont conservées.
+          Could not list the application data: {error}. The current exclusions are kept.
         </p>
       )}
-      {!error && targets === null && <p className="text-[11px] text-dark-300">Chargement…</p>}
+      {!error && targets === null && <p className="text-[11px] text-dark-300">Loading…</p>}
       {targets !== null && targets.length === 0 && (
-        <p className="text-[11px] text-dark-300">Aucune donnée d'application sur ce serveur.</p>
+        <p className="text-[11px] text-dark-300">No application data on this server.</p>
       )}
       <div className="space-y-1">
         {(targets ?? []).map(t => (
@@ -1560,10 +1560,10 @@ function ExcludedTargetsSection({ policyId, value, onChange }: {
             <span>
               <span className="text-dark-50">{t.key}</span>
               <span className="text-[11px] text-dark-300 ml-2">
-                {t.kind === "bind" ? "montage" : "volume"} · {t.source_path ?? t.volume_name}
+                {t.kind === "bind" ? "mount" : "volume"} · {t.source_path ?? t.volume_name}
                 {t.last_archive_bytes !== null
-                  ? ` · dernière archive ${formatSize(t.last_archive_bytes)}`
-                  : " · taille inconnue (jamais archivée)"}
+                  ? ` · last archive ${formatSize(t.last_archive_bytes)}`
+                  : " · size unknown (never archived)"}
               </span>
             </span>
           </label>
@@ -1572,7 +1572,7 @@ function ExcludedTargetsSection({ policyId, value, onChange }: {
           <label key={k} className="flex items-start gap-2 text-dark-200">
             <input type="checkbox" className="mt-0.5" checked onChange={() => toggle(k, false)} />
             <span>
-              {k} <span className="text-[11px] text-dark-300 ml-2">· plus listée sur ce serveur (exclusion conservée)</span>
+              {k} <span className="text-[11px] text-dark-300 ml-2">· no longer listed on this server (exclusion kept)</span>
             </span>
           </label>
         ))}

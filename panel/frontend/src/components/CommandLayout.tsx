@@ -7,6 +7,7 @@ import { Icon } from "../data/icons";
 import CommandPalette from "./CommandPalette";
 import LayoutSwitcher from "./LayoutSwitcher";
 import { useState, useRef, useEffect } from "react";
+import { BrandMark, BrandName } from "./Brand";
 
 function ServerSelector() {
   const { servers, activeServer, setActiveServerId } = useServer();
@@ -121,18 +122,12 @@ export default function CommandLayout() {
             ) : (
               <>
                 <div className="w-8 h-8 bg-rust-500 rounded-lg flex items-center justify-center logo-icon-glow">
-                  <svg className="w-5 h-5 text-dark-950" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
-                    <path d="M5 16h4" strokeLinecap="square" />
-                    <path d="M5 12h8" strokeLinecap="square" />
-                    <path d="M5 8h6" strokeLinecap="square" />
-                    <rect x="16" y="7" width="4" height="4" fill="currentColor" stroke="none" />
-                    <rect x="16" y="13" width="4" height="4" fill="currentColor" stroke="none" />
-                  </svg>
+                  <BrandMark className="w-5 h-5 text-white" />
                 </div>
                 {!branding.hideBranding && (
                   <span className="text-lg font-bold logo-glow">
-                    {branding.panelName === "CyberHunter - Panel" ? (
-                      <><span className="text-rust-400">CyberHunter</span><span className="text-dark-50"> - Panel</span></>
+                    {branding.panelName === "openKeel" ? (
+                      <BrandName />
                     ) : (
                       <span className="text-dark-50">{branding.panelName}</span>
                     )}
@@ -433,7 +428,7 @@ export default function CommandLayout() {
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" /></svg>
             </button>
             <span className="text-base font-bold logo-glow">
-              {branding.hideBranding ? "" : branding.panelName === "CyberHunter - Panel" ? <><span className="text-rust-400">CyberHunter</span><span className="text-dark-50"> - Panel</span></> : <span className="text-dark-50">{branding.panelName}</span>}
+              {branding.hideBranding ? "" : branding.panelName === "openKeel" ? <BrandName /> : <span className="text-dark-50">{branding.panelName}</span>}
             </span>
           </div>
         )}

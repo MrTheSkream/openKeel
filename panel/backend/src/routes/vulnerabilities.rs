@@ -5,9 +5,6 @@
 //! `site` targets of sites it owns (`sites.user_id`). Every query that returns
 //! targets or findings goes through [`VISIBLE_TARGET`]. Settings and
 //! exceptions are admin only.
-//!
-//! Contracts: conception/13-scanner-cve-lot1-contrat.md and
-//! conception/13-scanner-cve-lots2-5-contrat.md ("Lot 2").
 
 use std::cmp::Ordering;
 

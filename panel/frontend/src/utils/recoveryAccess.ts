@@ -1,4 +1,4 @@
-// Types and pure helpers for "Accès de récupération" - the read-only SSH/rsync
+// Types and pure helpers for "Recovery access" - the read-only SSH/rsync
 // account an external NAS (Synology Active Backup for Business, ...) uses to
 // PULL backups off this server. The shapes mirror the backend contract of
 // GET/PUT /api/recovery-access exactly; the password is never part of them.
@@ -53,24 +53,24 @@ export interface RecoveryAccessUpdate {
   alert_after_hours: number | null;
 }
 
-/** "il y a 3 h" - French relative time, coarse on purpose. */
-export function timeAgoFr(dateStr: string, now: Date = new Date()): string {
+/** "3 h ago" - relative time, coarse on purpose. */
+export function timeAgo(dateStr: string, now: Date = new Date()): string {
   const t = new Date(dateStr).getTime();
   if (Number.isNaN(t)) return dateStr;
   const seconds = Math.floor((now.getTime() - t) / 1000);
-  if (seconds < 60) return "à l'instant";
-  if (seconds < 3600) return `il y a ${Math.floor(seconds / 60)} min`;
-  if (seconds < 86400) return `il y a ${Math.floor(seconds / 3600)} h`;
+  if (seconds < 60) return "just now";
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} min ago`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)} h ago`;
   const days = Math.floor(seconds / 86400);
-  if (days < 30) return `il y a ${days} j`;
-  return `le ${new Date(t).toLocaleDateString("fr-FR")}`;
+  if (days < 30) return `${days} d ago`;
+  return new Date(t).toLocaleDateString();
 }
 
-/** Absolute date in French, for titles and event lists. */
-export function formatDateFr(dateStr: string): string {
+/** Absolute date in the browser's locale, for titles and event lists. */
+export function formatDate(dateStr: string): string {
   const d = new Date(dateStr);
   if (Number.isNaN(d.getTime())) return dateStr;
-  return d.toLocaleString("fr-FR", {
+  return d.toLocaleString(undefined, {
     year: "numeric", month: "short", day: "numeric",
     hour: "2-digit", minute: "2-digit", second: "2-digit",
   });

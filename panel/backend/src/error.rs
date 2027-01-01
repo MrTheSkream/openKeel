@@ -357,7 +357,7 @@ pub fn agent_error(context: &str, e: AgentError) -> ApiError {
 /// A call to a THIRD-PARTY service (Stripe, Cloudflare, …) failed.
 ///
 /// Deliberately separate from [`agent_error`]: these calls never touch the
-/// CyberHunter - Panel agent, and routing them through the agent path is what made a
+/// openKeel agent, and routing them through the agent path is what made a
 /// Cloudflare outage tell an operator their agent was offline. Names the
 /// service so the log says which upstream broke, and carries no
 /// `agent_unreachable` marker.
@@ -503,13 +503,13 @@ mod tests {
             "SSL provisioning",
             AgentError::Status(
                 422,
-                r#"{"error":"The certificate on example.com was not issued by CyberHunter - Panel (issuer: DigiCert Inc).","code":"foreign_certificate"}"#.into(),
+                r#"{"error":"The certificate on example.com was not issued by openKeel (issuer: DigiCert Inc).","code":"foreign_certificate"}"#.into(),
             ),
         );
         assert_eq!(e.0, StatusCode::UNPROCESSABLE_ENTITY);
         assert_eq!(
             body_of(&e)["error"],
-            "The certificate on example.com was not issued by CyberHunter - Panel (issuer: DigiCert Inc)."
+            "The certificate on example.com was not issued by openKeel (issuer: DigiCert Inc)."
         );
         assert_eq!(body_of(&e)["code"], CODE_FOREIGN_CERTIFICATE);
     }

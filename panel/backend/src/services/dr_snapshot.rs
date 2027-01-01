@@ -1,4 +1,4 @@
-//! Off-site disaster recovery snapshots (lot 2, steps 2.3 and 2.4).
+//! Off-site disaster recovery snapshots (batch 2, steps 2.3 and 2.4).
 //!
 //! # What leaves the server
 //!

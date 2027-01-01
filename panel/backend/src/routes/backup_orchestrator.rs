@@ -1866,7 +1866,7 @@ pub async fn restore_volume_backup(
     Ok(Json(result))
 }
 
-// ── Mail and DNS backups (lot 3) ─────────────────────────────────────────────
+// ── Mail and DNS backups (batch 3) ─────────────────────────────────────────────
 
 #[derive(serde::Serialize, sqlx::FromRow)]
 pub struct MailBackupRow {

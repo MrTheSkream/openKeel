@@ -14,9 +14,6 @@
 //! on the same server at once.
 //!
 //! Batch 2 adds the `vuln_scan` alert after every merge (see "Alerts" below).
-//!
-//! Contracts: conception/13-scanner-cve-lot1-contrat.md and
-//! conception/13-scanner-cve-lots2-5-contrat.md ("Lot 2").
 
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, LazyLock, Mutex};
@@ -1117,8 +1114,6 @@ async fn scan_target_inner(
 // resolved once the target has no open CVE above the threshold left (outside
 // exceptions). A plain alert row: never an incident, so it never blocks a
 // deployment. An alert failure is logged and never fails the merge or the pass.
-//
-// Contract: conception/13-scanner-cve-lots2-5-contrat.md, "Lot 2".
 
 pub const ALERT_TYPE: &str = "vuln_scan";
 pub const SETTING_ALERT_MIN: &str = "vuln_alert_min";

@@ -1,5 +1,5 @@
 #!/bin/bash
-# CyberHunter - Panel pre-push hook: secrets scan + build verification
+# openKeel pre-push hook: secrets scan + build verification
 # This is the last line of defense before code reaches GitHub.
 
 RED='\033[0;31m'
@@ -116,29 +116,6 @@ if [ -f "panel/frontend/dist/index.html" ]; then
   fi
 fi
 
-# Marketing-site build check - BLOCKING (s342)
-#
-# `npm run build` in website/client IS the deploy: nginx serves that dist/
-# directly. Live Surfaces fires ON the push and reads the wire, so a rebuild
-# afterwards is a guaranteed red run plus a manual re-run - which is exactly what
-# happened at s280, s281, s326 and again at s342. A reminder printed after the
-# push cannot prevent that; only a block before it can.
-#
-# ⚠ The trigger is anything that changes what the build EMITS, not just `src/`:
-# the bundle hash is a function of the dependency graph too. s326 bumped only a
-# dependency, touched no source file, and shipped a stale bundle.
-if [ -f "website/client/dist/index.html" ]; then
-  STALE_SITE=$(find website/client/src website/client/package.json \
-                    website/client/package-lock.json website/client/vite.config.ts \
-                    -newer website/client/dist/index.html 2>/dev/null | head -1)
-  if [ -n "$STALE_SITE" ]; then
-    echo -e "${RED}BLOCKED: dockpanel.dev source is newer than website/client/dist/.${NC}"
-    echo -e "${RED}  Stale file: ${STALE_SITE}${NC}"
-    echo -e "${RED}  Run: cd website/client && npm run build   (that build IS the deploy)${NC}"
-    FOUND=1
-  fi
-fi
-
 # Version consistency check - BLOCKING
 echo ""
 echo "=== Version consistency check ==="
@@ -197,8 +174,7 @@ fi
 # Dependency audit - BLOCKING
 # v2.11.1 cleared 33 Dependabot advisories + 4 RustSec findings Dependabot never
 # surfaced. They piled up over ~4 releases because nothing ever failed loudly:
-# every audit step in .github/workflows/ci.yml is suffixed `|| true`, and CI does
-# not audit website/server at all. This is the first enforcing dependency check.
+# nothing enforced them. This is the first enforcing dependency check.
 echo ""
 echo "=== Dependency audit ==="
 
@@ -214,7 +190,7 @@ echo "=== Dependency audit ==="
 # is a gate that gets disabled with --no-verify).
 AUDIT_GATE="$(git rev-parse --show-toplevel)/scripts/npm-audit-gate.mjs"
 
-for DIR in panel/frontend website/client website/server; do
+for DIR in panel/frontend; do
   [ -f "$DIR/package.json" ] || continue
   OUT=$( (cd "$DIR" && node "$AUDIT_GATE") 2>&1 )
   case $? in
@@ -275,14 +251,7 @@ echo -e "${GREEN}All pre-push checks passed.${NC}"
 echo ""
 echo "=== Post-push gate reminders ==="
 
-# Check if website/ or docs/ changed - remind to deploy
 CHANGED_FILES=$(git diff --name-only "$RANGE" 2>/dev/null)
-if echo "$CHANGED_FILES" | grep -cE '^website/|^docs/' >/dev/null; then
-  echo -e "${YELLOW}REMINDER: website/ or docs/ changed - the rebuild belongs BEFORE the push${NC}"
-  echo -e "${YELLOW}  → 'mdbook build docs/' and 'cd website/client && npm run build' ARE the deploys${NC}"
-  echo -e "${YELLOW}  → Live Surfaces fires ON the push and reads the wire, so a rebuild now still${NC}"
-  echo -e "${YELLOW}    leaves a red run to re-run by hand (s280, s281, s326, s342)${NC}"
-fi
 
 # Check if panel/ source changed - remind about release binaries
 if echo "$CHANGED_FILES" | grep -cE '^panel/(agent|backend|cli|mcp)/src/' >/dev/null; then

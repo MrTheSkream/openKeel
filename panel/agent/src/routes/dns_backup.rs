@@ -1,4 +1,4 @@
-//! Lot 3 DNS backup routes, plus the job poll shared with the mail routes.
+//! Batch 3 DNS backup routes, plus the job poll shared with the mail routes.
 //!
 //! * `POST /dns/archive`: `kind: zone` answers 200 with the file, `kind:
 //!   snapshot` 202 `{job_id}`;

@@ -1762,10 +1762,10 @@ async fn check_recovery_access(pool: &PgPool, member: &FleetMember) {
 
     match verdict {
         Staleness::Stale { hours } if !firing => {
-            let title = format!("Accès de récupération : aucune sauvegarde du NAS depuis {hours} h sur {}", member.name);
+            let title = format!("Recovery access: no backup pull from the NAS for {hours} h on {}", member.name);
             let message = format!(
-                "Le compte {} n'a effectué aucune lecture rsync depuis {hours} heures (seuil : {} h). \
-                 Vérifiez la tâche Active Backup du NAS et le journal (journalctl -t {}).",
+                "The account {} has not made any rsync read for {hours} hours (threshold: {} h). \
+                 Check the Active Backup task on the NAS and the journal (journalctl -t {}).",
                 row.username,
                 row.alert_after_hours.unwrap_or_default(),
                 row.username
@@ -1801,8 +1801,8 @@ async fn check_recovery_access(pool: &PgPool, member: &FleetMember) {
             .await;
             notifications::resolve_alert(
                 pool, member.user_id, Some(member.id), None, RECOVERY_ACCESS_ALERT, RECOVERY_ACCESS_KEY,
-                &format!("Accès de récupération : sauvegardes du NAS reprises sur {}", member.name),
-                &format!("Le compte {} a de nouveau été lu par le NAS (ou la surveillance a été désactivée).", row.username),
+                &format!("Recovery access: the NAS is pulling backups again on {}", member.name),
+                &format!("The NAS has read through the account {} again (or this check was turned off).", row.username),
             )
             .await;
         }

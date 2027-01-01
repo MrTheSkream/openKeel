@@ -1298,7 +1298,7 @@ pub fn orphan_summary(per_site: &[(String, Vec<(String, u64)>)]) -> Option<Strin
     ))
 }
 
-// ── Mail and DNS legs (lot 3) ───────────────────────────────────────────────
+// ── Mail and DNS legs (batch 3) ───────────────────────────────────────────────
 
 /// The run's counters and error log, lent to the mail and DNS legs.
 struct Tally<'a> {
@@ -2654,7 +2654,7 @@ async fn execute_policy(db: &PgPool, agents: &AgentRegistry, policy: &PolicyRow,
         }
     }}
 
-    // Mail and DNS (lot 3). Config archives and DNS snapshots carry DKIM keys,
+    // Mail and DNS (batch 3). Config archives and DNS snapshots carry DKIM keys,
     // password hashes and (pgsql) the database password, so they are ALWAYS
     // encrypted, with the current key, whatever `policy.encrypt` says.
     if owner_is_admin && (policy.backup_mail || policy.backup_dns) {

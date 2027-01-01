@@ -988,7 +988,7 @@ pub async fn get_login_audit() -> Result<Vec<LoginEntry>, String> {
     Ok(entries)
 }
 
-/// Create a Fail2Ban jail for the CyberHunter - Panel panel login endpoint.
+/// Create a Fail2Ban jail for the openKeel panel login endpoint.
 /// Monitors the nginx access log the panel vhost writes to for repeated 401
 /// responses to /api/auth/login. Rendering, backend and log choice:
 /// `services::fail2ban_jails`.
@@ -1007,11 +1007,11 @@ pub async fn setup_panel_jail() -> Result<(), String> {
         return Err(format!("fail2ban restart failed: {stderr}"));
     }
 
-    tracing::info!("CyberHunter - Panel Fail2Ban jail created and activated");
+    tracing::info!("openKeel Fail2Ban jail created and activated");
     Ok(())
 }
 
-/// Is the CyberHunter - Panel Fail2Ban jail configured, loaded and reading a
+/// Is the openKeel Fail2Ban jail configured, loaded and reading a
 /// log file? A file on disk alone said "active" while the jail monitored nothing.
 pub async fn panel_jail_status() -> bool {
     crate::services::fail2ban_jails::panel_jail_active().await

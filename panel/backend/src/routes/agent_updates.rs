@@ -258,17 +258,20 @@ mod tests {
     fn agents_get_only_their_own_files() {
         for ok in [
             "checksums.txt",
+            "openkeel-agent-linux-amd64",
+            "openkeel-agent-linux-arm64",
+            // Agents installed before the rename ask for the old names.
             "cyberhunter-agent-linux-amd64",
             "cyberhunter-agent-linux-arm64",
         ] {
             assert!(agent_file_allowed(ok), "{ok}");
         }
         for no in [
-            // No signature any more (conception 12, D6).
+            // No signature any more.
             "checksums.txt.minisig",
-            "cyberhunter-api-linux-amd64",
-            "cyberhunter-source.tar.gz",
-            "cyberhunter-frontend.tar.gz",
+            "openkeel-api-linux-amd64",
+            "openkeel-source.tar.gz",
+            "openkeel-frontend.tar.gz",
             "../checksums.txt",
             "update-token",
         ] {

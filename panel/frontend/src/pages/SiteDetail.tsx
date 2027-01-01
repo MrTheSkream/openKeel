@@ -1371,7 +1371,7 @@ export default function SiteDetail() {
                   </div>
                   {sslProvenance?.provenance === "foreign" && (
                     <p className="text-xs text-dark-300">
-                      CyberHunter - Panel did not issue this certificate and will not renew it. Renew it
+                      openKeel did not issue this certificate and will not renew it. Renew it
                       wherever it was issued, then install the replacement here.
                     </p>
                   )}

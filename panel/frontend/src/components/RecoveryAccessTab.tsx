@@ -3,18 +3,18 @@ import { api } from "../api";
 import { useServer } from "../context/ServerContext";
 import ConfirmDialog from "./ConfirmDialog";
 import {
-  formatDateFr,
+  formatDate,
   isStale,
   parseAlertHours,
   splitLines,
-  timeAgoFr,
+  timeAgo,
   type RecoveryAccess,
   type RecoveryAccessUpdate,
   type RecoveryPasswordStatus,
   type RecoveryPath,
 } from "../utils/recoveryAccess";
 
-// "Accès de récupération": the read-only account an external NAS (Synology
+// "Recovery access": the read-only account an external NAS (Synology
 // Active Backup for Business, ...) logs into over SSH to PULL backups with
 // rsync. Admin-only - it is rendered inside the Backup Orchestrator, which
 // already redirects anyone who is not an admin.
@@ -59,9 +59,9 @@ function toForm(a: RecoveryAccess): FormState {
 }
 
 const PASSWORD_BADGE: Record<RecoveryPasswordStatus, { label: string; cls: string }> = {
-  set: { label: "défini", cls: "bg-rust-500/15 text-rust-400" },
-  locked: { label: "verrouillé", cls: "bg-warn-500/15 text-warn-400" },
-  none: { label: "aucun", cls: "bg-dark-600 text-dark-300" },
+  set: { label: "set", cls: "bg-rust-500/15 text-rust-400" },
+  locked: { label: "locked", cls: "bg-warn-500/15 text-warn-400" },
+  none: { label: "none", cls: "bg-dark-600 text-dark-300" },
 };
 
 type Pending = "adopt" | "lock" | "disable" | "save-wipe-keys" | null;
@@ -93,7 +93,7 @@ export default function RecoveryAccessTab() {
       if (resetForm) apply(a); else setData(a);
       setLoadError("");
     } catch (e) {
-      setLoadError(e instanceof Error ? e.message : "Chargement impossible");
+      setLoadError(e instanceof Error ? e.message : "Could not load");
     }
   }, [apply]);
 
@@ -120,12 +120,12 @@ export default function RecoveryAccessTab() {
         <div className="px-4 py-3 rounded-lg text-sm border font-mono bg-danger-500/10 text-danger-400 border-danger-500/20" role="alert">
           {loadError}
         </div>
-        <button onClick={() => void load(true)} className={BTN_SECONDARY}>Réessayer</button>
+        <button onClick={() => void load(true)} className={BTN_SECONDARY}>Try again</button>
       </div>
     );
   }
   if (!data || !form) {
-    return <div className="p-8 text-center text-dark-300 font-mono">Chargement de l'accès de récupération...</div>;
+    return <div className="p-8 text-center text-dark-300 font-mono">Loading recovery access...</div>;
   }
 
   const legacyPending = data.legacy_detected && !data.managed;
@@ -136,12 +136,12 @@ export default function RecoveryAccessTab() {
 
   const buildBody = (): RecoveryAccessUpdate | string => {
     const alert = parseAlertHours(form.alertHours);
-    if (alert === undefined) return "Le délai d'alerte doit être un nombre entier d'heures (1 ou plus), ou vide.";
+    if (alert === undefined) return "The alert delay must be a whole number of hours (1 or more), or empty.";
     const paths = form.paths
       .map(p => ({ name: p.name.trim(), host_path: p.host_path.trim() }))
       .filter(p => p.name !== "" || p.host_path !== "");
-    if (form.enabled && paths.length === 0) return "Ajoutez au moins un chemin exposé.";
-    if (paths.some(p => p.name === "" || p.host_path === "")) return "Chaque chemin doit avoir un nom et un chemin sur le serveur.";
+    if (form.enabled && paths.length === 0) return "Add at least one exposed path.";
+    if (paths.some(p => p.name === "" || p.host_path === "")) return "Each path needs a name and a path on the server.";
     return {
       enabled: form.enabled,
       username: form.username.trim(),
@@ -167,9 +167,9 @@ export default function RecoveryAccessTab() {
     try {
       const a = await api.put<RecoveryAccess>("/recovery-access", body);
       apply(a);
-      setMessage({ text: "Accès de récupération enregistré.", type: "success" });
+      setMessage({ text: "Recovery access saved.", type: "success" });
     } catch (e) {
-      fail(e, "Enregistrement impossible");
+      fail(e, "Could not save");
     } finally {
       setBusy(false);
     }
@@ -181,9 +181,9 @@ export default function RecoveryAccessTab() {
     try {
       const a = await api.post<RecoveryAccess>("/recovery-access/adopt");
       apply(a);
-      setMessage({ text: "Configuration adoptée : elle est désormais gérée par le panel.", type: "success" });
+      setMessage({ text: "Setup adopted: it is now managed by the panel.", type: "success" });
     } catch (e) {
-      fail(e, "Adoption impossible");
+      fail(e, "Could not adopt the setup");
     } finally {
       setBusy(false);
     }
@@ -192,7 +192,7 @@ export default function RecoveryAccessTab() {
   const setPassword = async (e: FormEvent) => {
     e.preventDefault();
     if (pw === "" || pw !== pw2) {
-      setMessage({ text: pw === "" ? "Saisissez un mot de passe." : "Les deux mots de passe ne correspondent pas.", type: "error" });
+      setMessage({ text: pw === "" ? "Enter a password." : "The two passwords do not match.", type: "error" });
       return;
     }
     // Out of component state before the request even starts.
@@ -202,12 +202,12 @@ export default function RecoveryAccessTab() {
     setBusy(true);
     try {
       await api.post("/recovery-access/password", { password });
-      setMessage({ text: "Mot de passe défini.", type: "success" });
+      setMessage({ text: "Password set.", type: "success" });
       await load();
     } catch (err) {
       // The message comes from the backend; the password itself is never
       // included in it, logged, or kept.
-      fail(err, "Impossible de définir le mot de passe");
+      fail(err, "Could not set the password");
     } finally {
       setBusy(false);
     }
@@ -218,10 +218,10 @@ export default function RecoveryAccessTab() {
     setBusy(true);
     try {
       await api.post("/recovery-access/password/lock");
-      setMessage({ text: "Mot de passe verrouillé.", type: "success" });
+      setMessage({ text: "Password locked.", type: "success" });
       await load();
     } catch (e) {
-      fail(e, "Verrouillage impossible");
+      fail(e, "Could not lock the password");
     } finally {
       setBusy(false);
     }
@@ -232,10 +232,10 @@ export default function RecoveryAccessTab() {
     setBusy(true);
     try {
       await api.delete("/recovery-access");
-      setMessage({ text: "Accès de récupération désactivé.", type: "success" });
+      setMessage({ text: "Recovery access disabled.", type: "success" });
       await load(true);
     } catch (e) {
-      fail(e, "Désactivation impossible");
+      fail(e, "Could not disable the access");
     } finally {
       setBusy(false);
     }
@@ -250,9 +250,9 @@ export default function RecoveryAccessTab() {
     <div className="space-y-4">
       {pending === "adopt" && (
         <ConfirmDialog
-          label={"Adopter la configuration manuelle dans le panel ?\n\nLes fichiers sshd et sudoers ainsi que le script d'accès seront réécrits par le panel, en une seule étape. Le mot de passe actuel du compte est conservé."}
-          confirmLabel="Adopter"
-          cancelLabel="Annuler"
+          label={"Adopt the hand-made setup into the panel?\n\nThe panel will rewrite the sshd and sudoers files and the access script, in a single step. The account keeps its current password."}
+          confirmLabel="Adopt"
+          cancelLabel="Cancel"
           tone="warn"
           onConfirm={() => void adopt()}
           onCancel={() => setPending(null)}
@@ -260,9 +260,9 @@ export default function RecoveryAccessTab() {
       )}
       {pending === "lock" && (
         <ConfirmDialog
-          label={"Verrouiller le mot de passe ?\n\nLe NAS ne pourra plus se connecter par mot de passe, seulement avec une clé SSH."}
-          confirmLabel="Verrouiller"
-          cancelLabel="Annuler"
+          label={"Lock the password?\n\nThe NAS will no longer be able to log in with a password, only with an SSH key."}
+          confirmLabel="Lock"
+          cancelLabel="Cancel"
           tone="warn"
           onConfirm={() => void lock()}
           onCancel={() => setPending(null)}
@@ -270,18 +270,18 @@ export default function RecoveryAccessTab() {
       )}
       {pending === "disable" && (
         <ConfirmDialog
-          label={"Désactiver l'accès de récupération ?\n\nLa configuration sshd, sudoers et le script d'accès sont retirés et le mot de passe du compte est verrouillé. Le compte Linux et son répertoire sont conservés. Le NAS ne pourra plus récupérer de sauvegarde."}
-          confirmLabel="Désactiver"
-          cancelLabel="Annuler"
+          label={"Disable the recovery access?\n\nThe sshd and sudoers configuration and the access script are removed, and the account's password is locked. The Linux account and its home directory are kept. The NAS will no longer be able to pull backups."}
+          confirmLabel="Disable"
+          cancelLabel="Cancel"
           onConfirm={() => void disable()}
           onCancel={() => setPending(null)}
         />
       )}
       {pending === "save-wipe-keys" && (
         <ConfirmDialog
-          label={`Le champ des clés SSH est vide : enregistrer supprimera ${data.ssh_keys.length === 1 ? "la clé installée" : `les ${data.ssh_keys.length} clés installées`}.\n\nPour les conserver, recollez-les dans le champ avant d'enregistrer.`}
-          confirmLabel="Enregistrer sans clé"
-          cancelLabel="Annuler"
+          label={`The SSH keys field is empty: saving will remove ${data.ssh_keys.length === 1 ? "the installed key" : `the ${data.ssh_keys.length} installed keys`}.\n\nTo keep them, paste them back into the field before saving.`}
+          confirmLabel="Save without keys"
+          cancelLabel="Cancel"
           tone="warn"
           onConfirm={() => void save(true)}
           onCancel={() => setPending(null)}
@@ -301,26 +301,26 @@ export default function RecoveryAccessTab() {
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="text-sm font-medium text-dark-100">Accès de récupération</h3>
+              <h3 className="text-sm font-medium text-dark-100">Recovery access</h3>
               <span className={`px-2 py-0.5 text-[10px] font-mono uppercase rounded ${
                 data.enabled ? "bg-rust-500/15 text-rust-400" : "bg-dark-600 text-dark-300"
-              }`}>{data.enabled ? "Activé" : "Désactivé"}</span>
+              }`}>{data.enabled ? "Enabled" : "Disabled"}</span>
               <span className={`px-2 py-0.5 text-[10px] font-mono uppercase rounded ${
                 data.managed ? "bg-accent-500/15 text-accent-400" : "bg-dark-600 text-dark-300"
-              }`}>{data.managed ? "Géré par le panel" : "Non géré par le panel"}</span>
+              }`}>{data.managed ? "Managed by the panel" : "Not managed by the panel"}</span>
             </div>
             <p className="text-xs text-dark-300 mt-1">
-              Compte SSH en lecture seule qu'un NAS externe (Synology Active Backup for Business...)
-              utilise pour récupérer les sauvegardes de ce serveur avec rsync.
+              Read-only SSH account that an external NAS (Synology Active Backup for Business...)
+              uses to pull this server's backups with rsync.
             </p>
             <p className="text-xs text-dark-200 mt-2 font-mono">
-              Dernière récupération :{" "}
+              Last pull:{" "}
               {data.last_pull ? (
-                <span title={`${formatDateFr(data.last_pull.at)}\n${data.last_pull.command}`} className="text-dark-50 cursor-help">
-                  {timeAgoFr(data.last_pull.at)}
+                <span title={`${formatDate(data.last_pull.at)}\n${data.last_pull.command}`} className="text-dark-50 cursor-help">
+                  {timeAgo(data.last_pull.at)}
                 </span>
               ) : (
-                <span className="text-dark-400">aucune</span>
+                <span className="text-dark-400">none</span>
               )}
             </p>
             {data.last_pull && (
@@ -329,14 +329,14 @@ export default function RecoveryAccessTab() {
             {stale && (
               <p className="text-xs text-warn-400 mt-2" role="status">
                 {data.last_pull
-                  ? `Aucune récupération depuis plus de ${data.alert_after_hours} h : vérifiez la tâche côté NAS.`
-                  : "Aucune récupération enregistrée pour l'instant : vérifiez la tâche côté NAS."}
+                  ? `No pull for more than ${data.alert_after_hours} h: check the task on the NAS.`
+                  : "No pull recorded yet: check the task on the NAS."}
               </p>
             )}
           </div>
           {(data.enabled || data.managed) && (
             <button onClick={() => setPending("disable")} disabled={busy || legacyPending} className={`${BTN_DANGER} shrink-0`}>
-              Désactiver l'accès
+              Disable access
             </button>
           )}
         </div>
@@ -346,12 +346,12 @@ export default function RecoveryAccessTab() {
       {legacyPending && (
         <div className="px-4 py-3 rounded-lg border bg-warn-500/10 border-warn-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3" role="status">
           <p className="text-sm text-warn-400">
-            Une configuration manuelle de cet accès a été trouvée sur le serveur. Adoptez-la pour que le
-            panel la gère : ses réglages actuels (compte, chemins) sont repris et le mot de passe est conservé.
-            Tant qu'elle n'est pas adoptée, elle ne peut pas être modifiée ici.
+            A hand-made setup of this access was found on the server. Adopt it so that the panel manages it:
+            its current settings (account, paths) are taken over and the password is kept.
+            Until it is adopted, it cannot be changed here.
           </p>
           <button onClick={() => setPending("adopt")} disabled={busy} className={`${BTN_PRIMARY} shrink-0`}>
-            Adopter dans le panel
+            Adopt into the panel
           </button>
         </div>
       )}
@@ -361,18 +361,18 @@ export default function RecoveryAccessTab() {
         <form
           className={`${CARD} space-y-4`}
           onSubmit={e => { e.preventDefault(); void save(); }}
-          aria-label="Configuration de l'accès de récupération"
+          aria-label="Recovery access configuration"
         >
           <fieldset disabled={legacyPending || busy} className="space-y-4 disabled:opacity-60">
             <div className="flex items-center justify-between gap-3">
               <h3 className="text-sm font-medium text-dark-100">Configuration</h3>
               <div className="flex items-center gap-2">
-                <span className="text-xs text-dark-200">Accès activé</span>
+                <span className="text-xs text-dark-200">Access enabled</span>
                 <button
                   type="button"
                   role="switch"
                   aria-checked={form.enabled}
-                  aria-label="Accès activé"
+                  aria-label="Access enabled"
                   onClick={() => set({ enabled: !form.enabled })}
                   className={`shrink-0 relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
                     form.enabled ? "bg-rust-500" : "bg-dark-600"
@@ -386,64 +386,64 @@ export default function RecoveryAccessTab() {
             </div>
 
             <div>
-              <label className={LABEL} htmlFor="ra-username">Nom d'utilisateur</label>
+              <label className={LABEL} htmlFor="ra-username">Username</label>
               <input id="ra-username" value={form.username} onChange={e => set({ username: e.target.value })}
                 placeholder="nas-pull" autoComplete="off" spellCheck={false} className={INPUT} />
             </div>
 
             <div>
-              <span className={LABEL}>Chemins exposés (lecture seule)</span>
+              <span className={LABEL}>Exposed paths (read-only)</span>
               <div className="space-y-2">
                 {form.paths.map((p, i) => (
                   <div key={i} className="space-y-1">
                     <div className="flex gap-2">
-                      <input aria-label={`Nom du chemin ${i + 1}`} value={p.name} placeholder="data"
+                      <input aria-label={`Path name ${i + 1}`} value={p.name} placeholder="data"
                         onChange={e => set({ paths: form.paths.map((q, j) => j === i ? { ...q, name: e.target.value } : q) })}
                         spellCheck={false} className={`${INPUT} w-1/3`} />
-                      <input aria-label={`Chemin sur le serveur ${i + 1}`} value={p.host_path} placeholder="/var/backups/dockpanel"
+                      <input aria-label={`Path on the server ${i + 1}`} value={p.host_path} placeholder="/var/backups/dockpanel"
                         onChange={e => set({ paths: form.paths.map((q, j) => j === i ? { ...q, host_path: e.target.value } : q) })}
                         spellCheck={false} className={INPUT} />
-                      <button type="button" aria-label={`Retirer le chemin ${i + 1}`}
+                      <button type="button" aria-label={`Remove path ${i + 1}`}
                         onClick={() => set({ paths: form.paths.filter((_, j) => j !== i) })}
-                        className={BTN_DANGER}>Retirer</button>
+                        className={BTN_DANGER}>Remove</button>
                     </div>
                     <p className="text-[10px] text-dark-300 font-mono">
-                      visible côté NAS sous /{p.name.trim() || "<nom>"}
-                      {i === 0 && " - répertoire de départ de la connexion"}
+                      visible from the NAS as /{p.name.trim() || "<name>"}
+                      {i === 0 && " - starting directory of the session"}
                     </p>
                   </div>
                 ))}
                 <button type="button" onClick={() => set({ paths: [...form.paths, { name: "", host_path: "" }] })}
-                  className={BTN_SECONDARY}>Ajouter un chemin</button>
+                  className={BTN_SECONDARY}>Add a path</button>
               </div>
             </div>
 
             <div>
-              <span className={LABEL}>Adresses IP autorisées</span>
+              <span className={LABEL}>Allowed IP addresses</span>
               <div className="space-y-2">
                 {form.allowedIps.map((ip, i) => (
                   <div key={i} className="flex gap-2">
-                    <input aria-label={`Adresse IP autorisée ${i + 1}`} value={ip} placeholder="203.0.113.10 ou 10.0.0.0/24"
+                    <input aria-label={`Allowed IP address ${i + 1}`} value={ip} placeholder="203.0.113.10 or 10.0.0.0/24"
                       onChange={e => set({ allowedIps: form.allowedIps.map((q, j) => j === i ? e.target.value : q) })}
                       spellCheck={false} className={INPUT} />
-                    <button type="button" aria-label={`Retirer l'adresse ${i + 1}`}
+                    <button type="button" aria-label={`Remove address ${i + 1}`}
                       onClick={() => set({ allowedIps: form.allowedIps.filter((_, j) => j !== i) })}
-                      className={BTN_DANGER}>Retirer</button>
+                      className={BTN_DANGER}>Remove</button>
                   </div>
                 ))}
                 {form.allowedIps.filter(ip => ip.trim() !== "").length === 0 && (
                   <p className="text-xs text-warn-400" role="status">
-                    Toute adresse IP peut tenter de se connecter. Indiquez l'adresse publique du NAS pour
-                    restreindre l'accès.
+                    Any IP address can try to log in. Enter the NAS's public address to restrict
+                    access.
                   </p>
                 )}
                 <button type="button" onClick={() => set({ allowedIps: [...form.allowedIps, ""] })}
-                  className={BTN_SECONDARY}>Ajouter une adresse</button>
+                  className={BTN_SECONDARY}>Add an address</button>
               </div>
             </div>
 
             <div>
-              <label className={LABEL} htmlFor="ra-keys">Clés publiques SSH (une par ligne)</label>
+              <label className={LABEL} htmlFor="ra-keys">SSH public keys (one per line)</label>
               {data.ssh_keys.length > 0 && (
                 <ul className="mb-2 space-y-1">
                   {data.ssh_keys.map(k => (
@@ -456,20 +456,20 @@ export default function RecoveryAccessTab() {
               <textarea id="ra-keys" rows={3} value={form.keysText} onChange={e => set({ keysText: e.target.value })}
                 placeholder="ssh-ed25519 AAAA... nas@synology" spellCheck={false} className={INPUT} />
               <p className="text-[10px] text-dark-300 mt-1 font-mono">
-                Les clés saisies remplacent les clés installées. Le panel n'affiche que leurs empreintes :
-                pour garder une clé existante, recollez-la ici.
+                The keys entered here replace the installed ones. The panel only shows their fingerprints:
+                to keep an existing key, paste it here again.
               </p>
             </div>
 
             <div>
-              <label className={LABEL} htmlFor="ra-alert">Alerte si aucune récupération depuis (heures)</label>
+              <label className={LABEL} htmlFor="ra-alert">Alert if no pull for (hours)</label>
               <input id="ra-alert" inputMode="numeric" value={form.alertHours}
-                onChange={e => set({ alertHours: e.target.value })} placeholder="pas d'alerte" className={`${INPUT} max-w-[12rem]`} />
-              <p className="text-[10px] text-dark-300 mt-1 font-mono">Vide = pas d'alerte.</p>
+                onChange={e => set({ alertHours: e.target.value })} placeholder="no alert" className={`${INPUT} max-w-[12rem]`} />
+              <p className="text-[10px] text-dark-300 mt-1 font-mono">Empty = no alert.</p>
             </div>
 
             <div className="flex justify-end pt-1">
-              <button type="submit" className={BTN_PRIMARY}>{busy ? "Enregistrement..." : "Enregistrer"}</button>
+              <button type="submit" className={BTN_PRIMARY}>{busy ? "Saving..." : "Save"}</button>
             </div>
           </fieldset>
         </form>
@@ -478,30 +478,30 @@ export default function RecoveryAccessTab() {
           {/* Password */}
           <div className={CARD}>
             <div className="flex items-center justify-between gap-3 mb-3">
-              <h3 className="text-sm font-medium text-dark-100">Mot de passe</h3>
+              <h3 className="text-sm font-medium text-dark-100">Password</h3>
               <span className={`px-2 py-0.5 text-[10px] font-mono uppercase rounded ${pwBadge.cls}`}>{pwBadge.label}</span>
             </div>
             <p className="text-xs text-dark-300 mb-3">
-              Active Backup for Business s'authentifie par mot de passe. Il n'est ni stocké ni affiché par
-              le panel : il est transmis directement au système.
+              Active Backup for Business logs in with a password. The panel neither stores nor shows it:
+              it is passed straight to the system.
             </p>
             {data.allowed_ips.length === 0 && (data.password_status === "set" || pw !== "") && (
               <p className="text-xs text-warn-400 mb-3" role="status">
-                Aucune adresse IP n'est restreinte : ce mot de passe peut être essayé depuis n'importe quelle
-                adresse. Indiquez l'adresse publique du NAS dans les paramètres.
+                No IP restriction is set: this password can be tried from any address. Enter the NAS's
+                public address in the configuration.
               </p>
             )}
-            <form onSubmit={e => void setPassword(e)} className="space-y-2" aria-label="Définir le mot de passe">
+            <form onSubmit={e => void setPassword(e)} className="space-y-2" aria-label="Set the password">
               <fieldset disabled={legacyPending || busy} className="space-y-2 disabled:opacity-60">
-                <input type="password" aria-label="Nouveau mot de passe" placeholder="Nouveau mot de passe"
+                <input type="password" aria-label="New password" placeholder="New password"
                   autoComplete="new-password" value={pw} onChange={e => setPw(e.target.value)} className={INPUT} />
-                <input type="password" aria-label="Confirmer le mot de passe" placeholder="Confirmer le mot de passe"
+                <input type="password" aria-label="Confirm the password" placeholder="Confirm the password"
                   autoComplete="new-password" value={pw2} onChange={e => setPw2(e.target.value)} className={INPUT} />
                 <div className="flex justify-end gap-2">
                   {data.password_status === "set" && (
-                    <button type="button" onClick={() => setPending("lock")} className={BTN_DANGER}>Verrouiller</button>
+                    <button type="button" onClick={() => setPending("lock")} className={BTN_DANGER}>Lock</button>
                   )}
-                  <button type="submit" className={BTN_PRIMARY}>Définir le mot de passe</button>
+                  <button type="submit" className={BTN_PRIMARY}>Set password</button>
                 </div>
               </fieldset>
             </form>
@@ -509,22 +509,22 @@ export default function RecoveryAccessTab() {
 
           {/* Connection help */}
           <div className={CARD}>
-            <h3 className="text-sm font-medium text-dark-100 mb-3">Paramètres à saisir dans le NAS</h3>
+            <h3 className="text-sm font-medium text-dark-100 mb-3">Settings to enter on the NAS</h3>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs font-mono">
-              <dt className="text-dark-300">Serveur</dt>
-              <dd className="text-dark-50 break-all">{host || "(adresse du serveur)"}</dd>
+              <dt className="text-dark-300">Server</dt>
+              <dd className="text-dark-50 break-all">{host || "(server address)"}</dd>
               <dt className="text-dark-300">Port</dt>
               <dd className="text-dark-50">22</dd>
-              <dt className="text-dark-300">Utilisateur</dt>
+              <dt className="text-dark-300">User</dt>
               <dd className="text-dark-50">{data.username || form.username}</dd>
-              <dt className="text-dark-300">Authentification</dt>
-              <dd className="text-dark-50">{data.password_status === "set" ? "mot de passe ou clé SSH" : "clé SSH"}</dd>
-              <dt className="text-dark-300">Dossier source</dt>
+              <dt className="text-dark-300">Authentication</dt>
+              <dd className="text-dark-50">{data.password_status === "set" ? "password or SSH key" : "SSH key"}</dd>
+              <dt className="text-dark-300">Source folder</dt>
               <dd className="text-dark-50">{nasPath}</dd>
             </dl>
             <p className="text-[10px] text-dark-300 mt-3 font-mono">
-              Dans Active Backup for Business : tâche « Serveur de fichiers », type rsync, mode lecture seule
-              (le serveur refuse toute écriture ou suppression).
+              In Active Backup for Business: a "File Server" task, rsync type, read-only mode
+              (the server refuses any write or delete).
             </p>
           </div>
         </div>
@@ -533,18 +533,18 @@ export default function RecoveryAccessTab() {
       {/* Recent events */}
       <div className="bg-dark-800 border border-dark-600 rounded-lg p-4">
         <div className="flex items-center justify-between gap-3 mb-3">
-          <h3 className="text-sm font-medium text-dark-100">Événements récents</h3>
-          <button onClick={() => void load()} disabled={busy} className={BTN_SECONDARY}>Actualiser</button>
+          <h3 className="text-sm font-medium text-dark-100">Recent events</h3>
+          <button onClick={() => void load()} disabled={busy} className={BTN_SECONDARY}>Refresh</button>
         </div>
         {data.recent_events.length === 0 ? (
-          <p className="text-xs text-dark-400 font-mono">Aucun événement.</p>
+          <p className="text-xs text-dark-400 font-mono">No events.</p>
         ) : (
           <ul className="space-y-1 max-h-80 overflow-y-auto">
             {[...data.recent_events]
               .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
               .map((ev, i) => (
                 <li key={`${ev.at}-${i}`} className="text-[11px] font-mono flex gap-3">
-                  <span className="text-dark-400 shrink-0" title={ev.at}>{formatDateFr(ev.at)}</span>
+                  <span className="text-dark-400 shrink-0" title={ev.at}>{formatDate(ev.at)}</span>
                   <span className="text-dark-100 break-all">{ev.message}</span>
                 </li>
               ))}

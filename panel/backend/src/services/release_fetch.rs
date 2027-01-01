@@ -1,4 +1,4 @@
-//! Fetching and verifying CyberHunter releases from GitHub.
+//! Fetching and verifying openKeel releases from GitHub.
 //!
 //! Nothing a release contains is used before these checks pass, all here:
 //!   1. `checksums.txt` is attached to the release and parses strictly
@@ -6,7 +6,7 @@
 //!   2. every file is listed in it, and its SHA-256 matches its entry;
 //!   3. every file has exactly the size GitHub announced, within the limits.
 //!
-//! There is no signature (conception 12, D6): the manifest comes from the
+//! There is no signature: the manifest comes from the
 //! same release as the files, so these checks catch a corrupted or truncated
 //! download, not a release published by someone who controls the repository.
 //! Any failure stops the operation and installs nothing (fail closed).
@@ -80,14 +80,26 @@ pub const PREPARE_TIMEOUT: Duration = Duration::from_secs(900);
 pub const FLEET_PREPARE_TIMEOUT: Duration = Duration::from_secs(240);
 
 pub const CHECKSUMS_NAME: &str = "checksums.txt";
-pub const FRONTEND_ARCHIVE: &str = "cyberhunter-frontend.tar.gz";
-pub const SOURCE_ARCHIVE: &str = "cyberhunter-source.tar.gz";
-pub const SOURCE_DIR: &str = "cyberhunter-source";
-pub const AGENT_AMD64: &str = "cyberhunter-agent-linux-amd64";
-pub const AGENT_ARM64: &str = "cyberhunter-agent-linux-arm64";
+pub const FRONTEND_ARCHIVE: &str = "openkeel-frontend.tar.gz";
+pub const SOURCE_ARCHIVE: &str = "openkeel-source.tar.gz";
+pub const SOURCE_DIR: &str = "openkeel-source";
+pub const AGENT_AMD64: &str = "openkeel-agent-linux-amd64";
+pub const AGENT_ARM64: &str = "openkeel-agent-linux-arm64";
+
+/// The agent binaries under the name they had before the project became
+/// openKeel. An agent of 3.1.0-rc.14 or older asks its panel for these names,
+/// so they stay available for as long as releases carry them.
+pub const LEGACY_AGENT_AMD64: &str = "cyberhunter-agent-linux-amd64";
+pub const LEGACY_AGENT_ARM64: &str = "cyberhunter-agent-linux-arm64";
 
 /// What `GET /api/agent/release/{tag}/{name}` may serve.
-pub const AGENT_RELEASE_FILES: [&str; 3] = [CHECKSUMS_NAME, AGENT_AMD64, AGENT_ARM64];
+pub const AGENT_RELEASE_FILES: [&str; 5] = [
+    CHECKSUMS_NAME,
+    AGENT_AMD64,
+    AGENT_ARM64,
+    LEGACY_AGENT_AMD64,
+    LEGACY_AGENT_ARM64,
+];
 
 static NAME_RE: LazyLock<regex::Regex> =
     LazyLock::new(|| regex::Regex::new(r"^[A-Za-z0-9._-]{1,128}$").unwrap());
@@ -406,8 +418,8 @@ pub fn next_hop(
 }
 
 fn user_agent() -> HeaderValue {
-    HeaderValue::from_str(&format!("CyberHunter-Panel/{}", env!("CARGO_PKG_VERSION")))
-        .unwrap_or_else(|_| HeaderValue::from_static("CyberHunter-Panel"))
+    HeaderValue::from_str(&format!("openKeel/{}", env!("CARGO_PKG_VERSION")))
+        .unwrap_or_else(|_| HeaderValue::from_static("openKeel"))
 }
 
 /// Headers of request number `hop` (0 is the first). Only the first request
@@ -845,7 +857,7 @@ pub fn arch_suffix() -> Option<&'static str> {
 pub fn panel_files_for(arch: &str) -> Vec<String> {
     let mut v: Vec<String> = ["agent", "api", "cli", "mcp"]
         .iter()
-        .map(|c| format!("cyberhunter-{c}-linux-{arch}"))
+        .map(|c| format!("openkeel-{c}-linux-{arch}"))
         .collect();
     v.push(FRONTEND_ARCHIVE.to_string());
     v.push(SOURCE_ARCHIVE.to_string());
@@ -888,7 +900,8 @@ pub async fn prepare(tag: &str, names: &[&str]) -> Result<PathBuf, FetchError> {
     prepare_full(tag, names).await.map(|p| p.dir)
 }
 
-/// The agent binaries of `tag`: amd64, plus arm64 when the manifest lists it.
+/// The agent binaries of `tag`: amd64, plus arm64 and the legacy names when
+/// the manifest lists them.
 pub async fn prepare_agents(tag: &str) -> Result<Prepared, FetchError> {
     let p = prepare_full(tag, &[]).await?;
     let names = agent_files(&p.manifest);
@@ -897,8 +910,10 @@ pub async fn prepare_agents(tag: &str) -> Result<Prepared, FetchError> {
 
 pub fn agent_files(manifest: &Manifest) -> Vec<&'static str> {
     let mut v = vec![AGENT_AMD64];
-    if manifest.contains(AGENT_ARM64) {
-        v.push(AGENT_ARM64);
+    for name in [AGENT_ARM64, LEGACY_AGENT_AMD64, LEGACY_AGENT_ARM64] {
+        if manifest.contains(name) {
+            v.push(name);
+        }
     }
     v
 }
@@ -1031,7 +1046,7 @@ async fn cached_file_matches(path: &Path, want: Option<&str>) -> bool {
 /// Check the listing of the source archive BEFORE it is extracted as root.
 /// `names` is `tar -tzf` (one member per line), `verbose` is `tar -tvzf`
 /// (same members, same order, type in the first column). Refused: an absolute
-/// path, a `..` component, a member outside `cyberhunter-source/`, and any
+/// path, a `..` component, a member outside `openkeel-source/`, and any
 /// member that is not a regular file or a directory (symbolic and hard links,
 /// devices, FIFOs). Two listings of different lengths (a name with a newline)
 /// are refused too. Pure.
@@ -1133,7 +1148,7 @@ async fn fetch_manifest<A: ReleaseApi>(
     Ok((manifest, rel))
 }
 
-/// Unpack the verified source archive into `<tag>/cyberhunter-source/`,
+/// Unpack the verified source archive into `<tag>/openkeel-source/`,
 /// through a temporary directory so a torn extraction never looks complete.
 async fn extract_source(dir: &Path) -> Result<(), FetchError> {
     let tmp = dir.join(format!(".extract-{}", Uuid::new_v4()));
@@ -1252,12 +1267,12 @@ pub(crate) mod tests {
 
     const FIX_SUMS: &[u8] = include_bytes!("testdata/release/checksums.txt");
     const FIX_FILES: [(&str, &[u8]); 6] = [
-        ("cyberhunter-agent-linux-amd64", include_bytes!("testdata/release/cyberhunter-agent-linux-amd64")),
-        ("cyberhunter-api-linux-amd64", include_bytes!("testdata/release/cyberhunter-api-linux-amd64")),
-        ("cyberhunter-cli-linux-amd64", include_bytes!("testdata/release/cyberhunter-cli-linux-amd64")),
-        ("cyberhunter-mcp-linux-amd64", include_bytes!("testdata/release/cyberhunter-mcp-linux-amd64")),
-        ("cyberhunter-frontend.tar.gz", include_bytes!("testdata/release/cyberhunter-frontend.tar.gz")),
-        ("cyberhunter-source.tar.gz", include_bytes!("testdata/release/cyberhunter-source.tar.gz")),
+        ("openkeel-agent-linux-amd64", include_bytes!("testdata/release/openkeel-agent-linux-amd64")),
+        ("openkeel-api-linux-amd64", include_bytes!("testdata/release/openkeel-api-linux-amd64")),
+        ("openkeel-cli-linux-amd64", include_bytes!("testdata/release/openkeel-cli-linux-amd64")),
+        ("openkeel-mcp-linux-amd64", include_bytes!("testdata/release/openkeel-mcp-linux-amd64")),
+        ("openkeel-frontend.tar.gz", include_bytes!("testdata/release/openkeel-frontend.tar.gz")),
+        ("openkeel-source.tar.gz", include_bytes!("testdata/release/openkeel-source.tar.gz")),
     ];
     pub(crate) const FIX_TAG: &str = "v9.9.9";
 
@@ -1272,7 +1287,7 @@ pub(crate) mod tests {
         let m = parse_checksums(FIX_SUMS).unwrap();
         assert_eq!(m.names().count(), 6);
         assert_eq!(
-            m.sha256("cyberhunter-agent-linux-amd64"),
+            m.sha256("openkeel-agent-linux-amd64"),
             Some("5e449f62211bd820ad0b4a59bd177ead6117b7b222b71779985644089ce0bd23")
         );
         let trimmed = &FIX_SUMS[..FIX_SUMS.len() - 1];
@@ -1324,7 +1339,7 @@ pub(crate) mod tests {
             let h = request_headers(hop, Some(auth.clone()));
             assert!(!h.contains_key(AUTHORIZATION), "hop {hop}");
             assert_eq!(h.len(), 1, "only the User-Agent before Accept is added");
-            assert!(h.get(USER_AGENT).unwrap().to_str().unwrap().starts_with("CyberHunter-Panel/"));
+            assert!(h.get(USER_AGENT).unwrap().to_str().unwrap().starts_with("openKeel/"));
         }
     }
 
@@ -1685,20 +1700,20 @@ pub(crate) mod tests {
 
     #[test]
     fn the_source_listing_is_checked_before_extraction() {
-        let ok_names = "cyberhunter-source/\ncyberhunter-source/scripts/\ncyberhunter-source/scripts/update.sh\n";
-        let ok_verbose = "drwxr-xr-x root/root 0 2026-11-17 10:34 cyberhunter-source/\n\
-                          drwxr-xr-x root/root 0 2026-11-17 10:34 cyberhunter-source/scripts/\n\
-                          -rw-r--r-- root/root 43 2026-11-17 10:34 cyberhunter-source/scripts/update.sh\n";
+        let ok_names = "openkeel-source/\nopenkeel-source/scripts/\nopenkeel-source/scripts/update.sh\n";
+        let ok_verbose = "drwxr-xr-x root/root 0 2026-11-17 10:34 openkeel-source/\n\
+                          drwxr-xr-x root/root 0 2026-11-17 10:34 openkeel-source/scripts/\n\
+                          -rw-r--r-- root/root 43 2026-11-17 10:34 openkeel-source/scripts/update.sh\n";
         assert!(check_source_listing(ok_names, ok_verbose).is_ok());
         let one = |name: &str, kind: char| {
             check_source_listing(&format!("{name}\n"), &format!("{kind}rw-r--r-- root/root 1 d t {name}\n"))
         };
-        assert!(one("cyberhunter-source/a", '-').is_ok());
+        assert!(one("openkeel-source/a", '-').is_ok());
         assert!(one("/etc/passwd", '-').is_err(), "absolute path");
-        assert!(one("cyberhunter-source/../../etc/x", '-').is_err(), "dot-dot");
+        assert!(one("openkeel-source/../../etc/x", '-').is_err(), "dot-dot");
         assert!(one("other/a", '-').is_err(), "outside the prefix");
         for kind in ['l', 'h', 'c', 'b', 'p'] {
-            assert!(one("cyberhunter-source/a", kind).is_err(), "type {kind}");
+            assert!(one("openkeel-source/a", kind).is_err(), "type {kind}");
         }
         assert!(check_source_listing("", "").is_err(), "empty");
         assert!(check_source_listing(ok_names, "-rw-r--r-- x\n").is_err(), "listings differ");
@@ -1725,7 +1740,7 @@ pub(crate) mod tests {
 
     /// The manifest is the only reference: without it, or when it is not
     /// exactly the §2.2 format, nothing is fetched further and nothing is
-    /// cached. No signature is asked for (conception 12, D6).
+    /// cached. No signature is asked for.
     #[tokio::test]
     async fn a_release_without_a_valid_manifest_is_refused_and_nothing_is_cached() {
         // No checksums.txt attached at all.

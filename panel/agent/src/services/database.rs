@@ -284,7 +284,7 @@ pub async fn remove_database(container_id: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// List all CyberHunter - Panel-managed database containers.
+/// List all openKeel-managed database containers.
 pub async fn list_databases() -> Result<Vec<DbContainer>, String> {
     let docker =
         Docker::connect_with_local_defaults().map_err(|e| format!("Docker connect failed: {e}"))?;

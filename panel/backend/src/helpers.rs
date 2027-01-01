@@ -1466,7 +1466,7 @@ pub async fn renewal_plan(
 }
 
 /// The issuer of the certificate installed for `domain`, but ONLY when that
-/// issuer proves CyberHunter - Panel did not put it there.
+/// issuer proves openKeel did not put it there.
 ///
 /// The agent's ACME client is pinned to `LetsEncrypt::Production`
 /// (`panel/agent/src/services/ssl.rs`, the only directory URL in the crate), so
@@ -1556,7 +1556,7 @@ pub fn cert_provenance(status: &serde_json::Value) -> CertProvenance {
 ///
 /// The same rule as the first match of [`renewal_plan`]: positive evidence of
 /// `http-01`, or nothing recorded at all. NULL is what an imported certificate
-/// carries (HestiaCP import, conception 05 D3), and it renews over HTTP-01 like
+/// carries (HestiaCP import), and it renews over HTTP-01 like
 /// any other unrecorded row; the issuer check every door runs before ordering
 /// is what still refuses a certificate somebody else issued.
 pub(crate) fn recorded_challenge_is_http01(ssl_challenge: Option<&str>) -> bool {
@@ -1710,8 +1710,7 @@ pub(crate) fn log_agent_warnings(domain: &str, resp: &serde_json::Value) -> Vec<
 // ── DNS gate for automatic HTTP-01 orders (moved from auto_healer) ──────────
 
 /// What the DNS gate of an AUTOMATIC HTTP-01 order decided for one domain
-/// (conception 05 D3: `auto_healer::auto_renew_ssl`, the security scanner's
-/// auto-fix renewals, the mail auto-SSL). Manual buttons are not gated.
+///. Manual buttons are not gated.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum DnsGate {
     /// Go on with ARI and, when due, the order.
@@ -1888,7 +1887,7 @@ mod cert_provenance_tests {
             assert_eq!(
                 cert_provenance(&json!({ "has_cert": true, "issuer": issuer })),
                 CertProvenance::DockPanelIssued,
-                "issuer {issuer:?} must read as CyberHunter - Panel-issued"
+                "issuer {issuer:?} must read as openKeel-issued"
             );
         }
     }

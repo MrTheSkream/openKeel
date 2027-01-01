@@ -1,5 +1,4 @@
-//! Multi-IP: the IPv4 addresses of a server (conception/01-multi-ip.md §5.1,
-//! contract `conception/01-multi-ip-contrats.md` §B).
+//! Multi-IP: the IPv4 addresses of a server.
 //!
 //! Admin-only, scoped to the server named by `X-Server-Id` (`ServerScope`). The
 //! panel's rows (`server_ips`) are the inventory sites and mail domains point at;

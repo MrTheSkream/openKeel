@@ -7,7 +7,7 @@ use clap::{CommandFactory, Parser, Subcommand};
 #[derive(Parser)]
 #[command(
     name = "dockpanel",
-    about = "CyberHunter - Panel CLI - self-hosted server management",
+    about = "openKeel CLI - self-hosted server management",
     version
 )]
 struct Cli {

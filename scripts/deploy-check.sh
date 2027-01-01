@@ -1,5 +1,5 @@
 #!/bin/bash
-# CyberHunter - Panel post-deploy health check
+# openKeel post-deploy health check
 # Run after deploying new binaries to verify no runtime errors
 set -euo pipefail
 

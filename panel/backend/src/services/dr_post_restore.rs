@@ -1,4 +1,4 @@
-//! What the api does at its first start after an off-site restore (lot 2,
+//! What the api does at its first start after an off-site restore (batch 2,
 //! step 2.5, decisions 12 and 13).
 //!
 //! `restore-snapshot.sh` (mode dr) leaves `/var/lib/dockpanel/vhost-rebuild.pending`

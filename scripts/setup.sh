@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
-# CyberHunter - Panel Setup
-# Installs CyberHunter - Panel on a fresh server.
+# openKeel Setup
+# Installs openKeel on a fresh server.
 # Supports: Ubuntu 20+, Debian 11+, CentOS 9+, Rocky 9+, Fedora 39+, Amazon Linux 2023
 # Architectures: x86_64, ARM64 (aarch64)
 #
@@ -16,7 +16,7 @@
 # Usage:
 #   bash scripts/setup.sh                         # Interactive (asks for domain)
 #   PANEL_DOMAIN=panel.example.com bash scripts/setup.sh  # Non-interactive with domain
-#   INSTALL_FROM_RELEASE=1 CYBERHUNTER_RELEASE_DIR=/root/release bash scripts/setup.sh
+#   INSTALL_FROM_RELEASE=1 OPENKEEL_RELEASE_DIR=/root/release bash scripts/setup.sh
 #                                                 # Install a release downloaded by hand
 #                                                 # (SHA-256 checked against its checksums.txt)
 #   PANEL_PORT=9090 bash scripts/setup.sh         # Custom port (no domain)
@@ -155,7 +155,7 @@ on_exit() {
     if [ "$INSTALL_DONE" = "1" ]; then return 0; fi
     echo ""
     echo -e "${RED}${BOLD}╔══════════════════════════════════════════════════════╗${NC}"
-    echo -e "${RED}${BOLD}║           CyberHunter - Panel install did not finish           ║${NC}"
+    echo -e "${RED}${BOLD}║           openKeel install did not finish           ║${NC}"
     echo -e "${RED}${BOLD}╚══════════════════════════════════════════════════════╝${NC}"
     echo ""
     echo -e "  Stopped during: ${BOLD}${CURRENT_STEP_NAME}${NC} (exit code ${rc})"
@@ -301,7 +301,7 @@ dockpanel_needrestart_override() {
     # No `.service` suffix in the regex - needrestart's own defaults are bare
     # prefixes, and this matches whether or not the suffix is present.
     cat > /etc/needrestart/conf.d/99-dockpanel.conf << 'NR_EOF'
-# Managed by CyberHunter - Panel - do not edit; rewritten by setup.sh/update.sh.
+# Managed by openKeel - do not edit; rewritten by setup.sh/update.sh.
 $nrconf{override_rc}{qr(^dockpanel-agent)} = 0;
 1;
 NR_EOF
@@ -532,15 +532,16 @@ print_banner() {
     echo ""
     echo -e "${CYAN}${BOLD}"
     cat << 'BANNER'
-    ____             __   ____                  __
-   / __ \____  _____/ /__/ __ \____ _____  ___  / /
-  / / / / __ \/ ___/ //_/ /_/ / __ `/ __ \/ _ \/ /
- / /_/ / /_/ / /__/ ,< / ____/ /_/ / / / /  __/ /
-/_____/\____/\___/_/|_/_/    \__,_/_/ /_/\___/_/
+                          __ __          __
+  ____  ____  ___  ____  / //_/__  ___  / /
+ / __ \/ __ \/ _ \/ __ \/ ,< / _ \/ _ \/ /
+/ /_/ / /_/ /  __/ / / / /| /  __/  __/ /
+\____/ .___/\___/_/ /_/_/ |_\___/\___/_/
+    /_/
 BANNER
     echo -e "${NC}"
     echo -e "  ${BOLD}Your server. Your rules. Your panel.${NC}"
-    echo -e "  Free & open source (AGPL v3) - https://github.com/MrTheSkream/cyberhunter-panel"
+    echo -e "  Free & open source (AGPL v3) - https://github.com/MrTheSkream/openKeel"
     echo ""
 }
 
@@ -561,8 +562,8 @@ check_source() {
     fi
     if [ ! -d "$AGENT_SRC/src" ]; then
         error "Cannot find agent source at $AGENT_SRC"
-        error "Run this script from the CyberHunter - Panel repository root,"
-        error "or set INSTALL_FROM_RELEASE=1 and CYBERHUNTER_RELEASE_DIR to install a downloaded release."
+        error "Run this script from the openKeel repository root,"
+        error "or set INSTALL_FROM_RELEASE=1 and OPENKEEL_RELEASE_DIR to install a downloaded release."
         exit 1
     fi
 }
@@ -790,19 +791,18 @@ install_nginx() {
     svc_ok "Nginx${nv:+ $nv}"
 }
 
-# ── Taille des cases de la table des variables d'nginx ──────────────────
-# Le vhost d'un site proxifié déclare ses en-têtes par `map`. nginx range les
-# noms de variables dans des cases de variables_hash_bucket_size octets (64 par
-# défaut sur x86_64) : un nom trop long fait échouer nginx -t avec "could not
-# build variables_hash". L'agent donne désormais un nom de longueur fixe, mais
-# un vhost écrit avant garde l'ancien nom (qui recopiait le domaine) jusqu'à sa
-# reconstruction. Ce fichier relève donc les deux tailles, chacune seulement si
-# aucun autre fichier ne la déclare : une directive en double fait échouer
-# nginx -t (un 11-variables-hash.conf posé à la main est ainsi respecté).
-# Si nginx refuse le résultat, le fichier est retiré et l'installation continue.
-# Fonction identique dans setup.sh et update.sh : tests/variables-hash-pin-e2e.sh
-# les compare. Elle positionne NGINX_VARHASH_CHANGED=1 quand un rechargement
-# d'nginx est nécessaire.
+# ── Bucket size of nginx's variables table ──────────────────────────────
+# The vhost of a proxied site declares its headers through `map`. nginx stores
+# variable names in buckets of variables_hash_bucket_size bytes (64 by default
+# on x86_64): a name that is too long makes nginx -t fail with "could not build
+# variables_hash". The agent now gives a name of fixed length, but a vhost
+# written before that keeps the former name (which copied the domain) until it
+# is rebuilt. So this file raises both sizes, each one only if no other file
+# declares it: a directive declared twice makes nginx -t fail (a
+# 11-variables-hash.conf put there by hand is therefore respected).
+# If nginx refuses the result, the file is removed and the install goes on.
+# Same function in setup.sh and update.sh: tests/variables-hash-pin-e2e.sh
+# compares them. It sets NGINX_VARHASH_CHANGED=1 when nginx needs a reload.
 ensure_nginx_variables_hash() {
     local dir="${1:-/etc/nginx/conf.d}"
     local file="$dir/dockpanel-variables-hash.conf"
@@ -821,8 +821,8 @@ ensure_nginx_variables_hash() {
     fi
     rm -f "$backup"
 
-    # La configuration actuelle. Si elle échoue alors que notre fichier existe,
-    # il peut être la cause (directive ajoutée ailleurs depuis) : relire sans lui.
+    # The current configuration. If it fails while our file exists, that file may
+    # be the cause (directive added elsewhere since): read again without it.
     if ! dump=$(nginx -T 2>/dev/null); then
         if [ "$had" = "1" ] && mv -f "$file" "$backup" && dump=$(nginx -T 2>/dev/null); then
             rm -f "$backup"
@@ -837,8 +837,8 @@ ensure_nginx_variables_hash() {
         backup_ok=1
     fi
 
-    # Ce que déclare le reste de la configuration, sans notre fichier ni les
-    # commentaires. Chaque directive est décidée à part.
+    # What the rest of the configuration declares, without our file or the
+    # comments. Each directive is decided separately.
     present=$(awk -v own="# configuration file $file:" '
         /^# configuration file / { skip = ($0 == own); next }
         skip { next }
@@ -861,7 +861,7 @@ ensure_nginx_variables_hash() {
         return 0
     fi
 
-    body="# Managed by CyberHunter - Panel - do not edit; rewritten by setup.sh/update.sh.
+    body="# Managed by openKeel - do not edit; rewritten by setup.sh/update.sh.
 # Holds only the sizes no other file sets: a directive declared twice fails nginx -t.
 ${want}"
     if [ "$backup_ok" = "1" ] && [ "$(cat "$file")" = "${body%$'\n'}" ]; then
@@ -878,7 +878,7 @@ ${want}"
         return 0
     fi
 
-    # nginx refuse le fichier : le retirer, et remettre l'ancien s'il était valide.
+    # nginx refuses the file: remove it, and put the previous one back if it was valid.
     rm -f "$file"
     if [ "$backup_ok" = "1" ]; then
         mv -f "$backup" "$file"
@@ -989,7 +989,7 @@ install_user_terminal_files() {
     chmod 0755 /opt/dockpanel-uterm /opt/dockpanel-uterm/bin /opt/dockpanel-uterm/autostart
 
     uterm_write /opt/dockpanel-uterm/tmux.conf 0644 <<'DP_UTERM_TMUX_CONF'
-# CyberHunter Panel user terminal. Managed file: the agent rewrites it.
+# openKeel user terminal. Managed file: the agent rewrites it.
 set -g default-terminal "tmux-256color"
 set -as terminal-features ",xterm-256color:RGB:clipboard:usstyle"
 set -g set-clipboard on
@@ -1009,9 +1009,9 @@ source-file -q ~/.tmux.conf
 DP_UTERM_TMUX_CONF
 
     uterm_write /etc/systemd/user/dockpanel-tmux.service 0644 <<'DP_UTERM_TMUX_UNIT'
-# CyberHunter Panel user terminal. Managed file: the agent rewrites it.
+# openKeel user terminal. Managed file: the agent rewrites it.
 [Unit]
-Description=CyberHunter Panel persistent tmux session
+Description=openKeel persistent tmux session
 
 [Service]
 Type=forking
@@ -1026,7 +1026,7 @@ DP_UTERM_TMUX_UNIT
 
     uterm_write /opt/dockpanel-uterm/bin/uterm-attach 0755 <<'DP_UTERM_ATTACH'
 #!/bin/sh
-# CyberHunter Panel user terminal: attach this connection to the persistent
+# openKeel user terminal: attach this connection to the persistent
 # tmux session. Managed file: the agent rewrites it.
 systemctl --user start dockpanel-tmux.service || echo "dockpanel: could not start the tmux session" >&2
 exec tmux -S "$XDG_RUNTIME_DIR/dockpanel-tmux.sock" attach -t claude
@@ -1034,7 +1034,7 @@ DP_UTERM_ATTACH
 
     uterm_write /opt/dockpanel-uterm/bin/uterm-autostart 0755 <<'DP_UTERM_AUTOSTART'
 #!/bin/sh
-# CyberHunter Panel user terminal: type the configured start command into the
+# openKeel user terminal: type the configured start command into the
 # new tmux session. Managed file: the agent rewrites it.
 f="/opt/dockpanel-uterm/autostart/${USER}.autostart"
 [ -r "$f" ] || exit 0
@@ -1245,8 +1245,8 @@ setup_database() {
 INSTALLED_VERSION=""
 
 # Release mode installs ONLY from a release already on this box, downloaded by
-# hand into CYBERHUNTER_RELEASE_DIR (the files of a CyberHunter release: the
-# cyberhunter-*-linux-<arch> binaries, cyberhunter-frontend.tar.gz and
+# hand into OPENKEEL_RELEASE_DIR (the files of a openKeel release: the
+# openkeel-*-linux-<arch> binaries, openkeel-frontend.tar.gz and
 # checksums.txt). Nothing is fetched from a release page any more: the
 # repository is private, and the panel updates itself through its own verified
 # path (Telemetry, Updates) once installed.
@@ -1259,13 +1259,13 @@ INSTALLED_VERSION=""
 # check_release_dir - the directory exists and holds a well-formed manifest.
 # Called from check_source, before anything is installed.
 check_release_dir() {
-    if [ -z "${CYBERHUNTER_RELEASE_DIR:-}" ]; then
-        error "INSTALL_FROM_RELEASE=1 needs CYBERHUNTER_RELEASE_DIR: a directory holding a CyberHunter release"
-        error "(its cyberhunter-*-linux-<arch> binaries, cyberhunter-frontend.tar.gz and checksums.txt),"
+    if [ -z "${OPENKEEL_RELEASE_DIR:-}" ]; then
+        error "INSTALL_FROM_RELEASE=1 needs OPENKEEL_RELEASE_DIR: a directory holding a openKeel release"
+        error "(its openkeel-*-linux-<arch> binaries, openkeel-frontend.tar.gz and checksums.txt),"
         error "or run from a checkout of the repository to build from source."
         exit 1
     fi
-    RELEASE_DIR="$CYBERHUNTER_RELEASE_DIR"
+    RELEASE_DIR="$OPENKEEL_RELEASE_DIR"
     RELEASE_SUMS="$RELEASE_DIR/checksums.txt"
     if [ ! -f "$RELEASE_SUMS" ]; then
         error "No checksums.txt in $RELEASE_DIR - refusing to install unverified binaries"
@@ -1336,25 +1336,25 @@ install_release_binaries() {
         systemctl stop dockpanel-api dockpanel-agent 2>/dev/null || true
     fi
 
-    install_asset "cyberhunter-agent-linux-${DL_ARCH}" "$AGENT_BIN"
+    install_asset "openkeel-agent-linux-${DL_ARCH}" "$AGENT_BIN"
     chmod +x "$AGENT_BIN"
     installed_msg "Agent" "$AGENT_BIN"
 
-    install_asset "cyberhunter-api-linux-${DL_ARCH}" "$API_BIN"
+    install_asset "openkeel-api-linux-${DL_ARCH}" "$API_BIN"
     chmod +x "$API_BIN"
     installed_msg "API" "$API_BIN"
 
-    install_asset "cyberhunter-cli-linux-${DL_ARCH}" "$CLI_BIN"
+    install_asset "openkeel-cli-linux-${DL_ARCH}" "$CLI_BIN"
     chmod +x "$CLI_BIN"
     installed_msg "CLI" "$CLI_BIN"
 
-    install_asset "cyberhunter-mcp-linux-${DL_ARCH}" /usr/local/bin/dockpanel-mcp
+    install_asset "openkeel-mcp-linux-${DL_ARCH}" /usr/local/bin/dockpanel-mcp
     chmod +x /usr/local/bin/dockpanel-mcp
     installed_msg "MCP server" /usr/local/bin/dockpanel-mcp
 
     local FE_TARBALL
     FE_TARBALL=$(umask 077; mktemp /tmp/dockpanel-frontend.XXXXXX.tar.gz)
-    install_asset "cyberhunter-frontend.tar.gz" "$FE_TARBALL"
+    install_asset "openkeel-frontend.tar.gz" "$FE_TARBALL"
 
     # Extract frontend - need a target directory
     local FE_DIR="/opt/dockpanel/frontend"
@@ -1492,7 +1492,7 @@ create_services() {
     # API service
     cat > /etc/systemd/system/dockpanel-api.service << 'EOF'
 [Unit]
-Description=CyberHunter - Panel API
+Description=openKeel API
 After=network.target docker.service dockpanel-agent.service
 Wants=dockpanel-agent.service
 StartLimitBurst=5
@@ -2062,14 +2062,14 @@ cyberhunter_loopback_cert() {
 configure_apache() {
     mkdir -p /etc/apache2/conf-available /var/log/apache2 || return 1
     cat > /etc/apache2/ports.conf <<'APACHE_PORTS_EOF' || return 1
-# Managed by CyberHunter - Panel. Do not edit by hand.
+# Managed by openKeel. Do not edit by hand.
 # Apache sits behind nginx and listens on the loopback only.
 Listen 127.0.0.1:8091
 # Requests nginx received over HTTPS: mod_ssl sets %{HTTPS} for mod_rewrite.
 Listen 127.0.0.1:8092 https
 APACHE_PORTS_EOF
     cat > /etc/apache2/conf-available/zz-cyberhunter.conf <<'APACHE_CONF_EOF' || return 1
-# Managed by CyberHunter - Panel. Do not edit by hand.
+# Managed by openKeel. Do not edit by hand.
 # The visitor's address comes from nginx, which is the only client.
 RemoteIPHeader X-Real-IP
 RemoteIPInternalProxy 127.0.0.1
@@ -2126,7 +2126,7 @@ APACHE_CONF_EOF
 # not ours and sites-enabled has sites that are neither stock nor ours, or
 # apache2 listens on a non-loopback address.
 apache_is_foreign() {
-    local header="# Managed by CyberHunter - Panel. Do not edit by hand."
+    local header="# Managed by openKeel. Do not edit by hand."
     local f name
     if ss -ltnpH 2>/dev/null | grep '"apache2"' | awk '{print $4}' | grep -Eqv '^(127\.[0-9.]+|\[::1\]):[0-9]+$'; then
         return 0
@@ -2389,7 +2389,7 @@ print_summary() {
     echo -e "  ${CYAN}$(progress_bar 100)${NC} ${WHITE}100%${NC} ${DIM}${mins}m ${secs}s${NC}"
     echo ""
     echo -e "${GREEN}${BOLD}╔══════════════════════════════════════════════════════╗${NC}"
-    echo -e "${GREEN}${BOLD}║         CyberHunter - Panel installed successfully!            ║${NC}"
+    echo -e "${GREEN}${BOLD}║         openKeel installed successfully!            ║${NC}"
     echo -e "${GREEN}${BOLD}╚══════════════════════════════════════════════════════╝${NC}"
     echo ""
     if [ -n "$INSTALLED_VERSION" ]; then
@@ -2476,7 +2476,7 @@ print_summary() {
     echo -e "    3. Provision SSL (click the lock icon on any site)"
     echo -e "    4. Run diagnostics (Diagnostics → Run Scan)"
     echo ""
-    echo -e "  ${BOLD}Docs:${NC}     https://github.com/MrTheSkream/cyberhunter-panel#readme"
+    echo -e "  ${BOLD}Docs:${NC}     https://github.com/MrTheSkream/openKeel#readme"
     echo -e "  ${YELLOW}Update:${NC}   Telemetry, Updates in the panel (checks this project's releases)"
     echo ""
 }
@@ -2554,7 +2554,7 @@ main() {
     else
         INSTALL_LOG=$(umask 077; mktemp /tmp/dockpanel-install.XXXXXX 2>/dev/null || echo /dev/null)
     fi
-    plog "CyberHunter - Panel installer started: $(date 2>/dev/null || true)"
+    plog "openKeel installer started: $(date 2>/dev/null || true)"
 
     # No apt/debconf prompt may ever block a piped installer
     export DEBIAN_FRONTEND=noninteractive
@@ -2665,7 +2665,7 @@ main() {
     # Before nginx is asked to proxy anything: on Enforcing SELinux it may not
     # open the socket to the API at all, and the denial is silent.
     configure_selinux
-    # Avant le vhost du panel : son nginx -t final valide aussi ce fichier.
+    # Before the panel's vhost: its final nginx -t validates this file too.
     ensure_nginx_variables_hash
     configure_nginx
     create_services

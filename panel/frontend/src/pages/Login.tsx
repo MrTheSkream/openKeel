@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams, Link, Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useBranding } from "../context/BrandingContext";
 import { refreshUserTerminalLink } from "../data/navItems";
+import { BrandMark, BrandName } from "../components/Brand";
 
 /**
  * The `?next=` target, or null when it is not an internal path. Only a path on
@@ -201,19 +202,13 @@ export default function Login() {
           {branding.logoUrl ? (
             <img src={branding.logoUrl} alt={branding.panelName} className="h-14 mx-auto mb-4 object-contain" />
           ) : (
-            <div className="inline-flex items-center justify-center w-14 h-14 bg-rust-500 mb-4 logo-icon-glow">
-              <svg className="w-8 h-8 text-dark-950" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                <path d="M5 16h4" strokeLinecap="square" />
-                <path d="M5 12h8" strokeLinecap="square" />
-                <path d="M5 8h6" strokeLinecap="square" />
-                <rect x="16" y="7" width="4" height="4" fill="currentColor" stroke="none" />
-                <rect x="16" y="13" width="4" height="4" fill="currentColor" stroke="none" />
-              </svg>
+            <div className="inline-flex items-center justify-center w-14 h-14 bg-rust-500 rounded-xl mb-4 logo-icon-glow">
+              <BrandMark className="w-8 h-8 text-white" />
             </div>
           )}
           {!branding.hideBranding && (
-            <h1 className="text-lg font-bold uppercase font-mono tracking-widest logo-glow">
-              {branding.panelName === "CyberHunter - Panel" ? <><span className="text-rust-500">CyberHunter</span><span className="text-dark-50"> - Panel</span></> : <span className="text-dark-50">{branding.panelName}</span>}
+            <h1 className="text-lg font-bold font-mono tracking-widest logo-glow">
+              {branding.panelName === "openKeel" ? <BrandName /> : <span className="text-dark-50">{branding.panelName}</span>}
             </h1>
           )}
           <p className="text-dark-200 text-sm mt-1">

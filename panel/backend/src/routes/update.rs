@@ -931,7 +931,7 @@ mod tests {
         );
         let e = validate_source_input(KNOWN_TOKEN, "not a repo").unwrap_err();
         assert_eq!(code_of(&e), (400, "repo_format".into(), "Repository must look like owner/name".into()));
-        assert!(validate_source_input(KNOWN_TOKEN, "MrTheSkream/cyberhunter-panel").is_ok());
+        assert!(validate_source_input(KNOWN_TOKEN, "MrTheSkream/openKeel").is_ok());
     }
 
     #[test]

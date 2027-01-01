@@ -278,7 +278,7 @@ async fn install_version_inner(
                 message: format!(
                     "PHP {version} (legacy, end of life) is only supported on Debian and Ubuntu, \
                      through deb.sury.org / ppa:ondrej/php. It is not available on the RHEL family \
-                     (it would need the third-party remi repository, which CyberHunter - Panel \
+                     (it would need the third-party remi repository, which openKeel \
                      does not configure)."
                 ),
                 version: version.to_string(),
@@ -316,7 +316,7 @@ async fn install_version_inner(
                     message: format!(
                         "PHP {version} is not offered by this system's package repositories. \
                          Available versions here: {}. (Other versions would need the third-party \
-                         remi repository, which CyberHunter - Panel does not configure.)",
+                         remi repository, which openKeel does not configure.)",
                         streams.join(", ")
                     ),
                     version: version.to_string(),

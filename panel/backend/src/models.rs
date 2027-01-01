@@ -102,7 +102,7 @@ pub struct Site {
     /// uploaded / HestiaCP-imported certificate (`record_uploaded_ssl` clears
     /// it). Renewal sends NULL down the HTTP-01 arm (and records `http-01` on
     /// success); the issuer check every door runs first still refuses a
-    /// certificate CyberHunter - Panel did not issue. See
+    /// certificate openKeel did not issue. See
     /// [`crate::helpers::renewal_plan`].
     pub ssl_challenge: Option<String>,
     /// The name the certificate was actually ORDERED for. Equal to `domain`
@@ -145,7 +145,7 @@ pub struct Site {
     /// disable. Cleared by a manual re-enable, a quota raise/removal, or a new
     /// calendar month.
     pub bandwidth_suspended_at: Option<DateTime<Utc>>,
-    /// Opt-in per site. Enabling it is the one moment CyberHunter - Panel restructures an
+    /// Opt-in per site. Enabling it is the one moment openKeel restructures an
     /// existing site's docroot (content moves under a writable subdirectory so
     /// the OpenSSH chroot boundary can stay root-owned) - see
     /// `services::sftp_accounts` on the agent.
@@ -265,8 +265,7 @@ fn default_true() -> bool {
     true
 }
 
-/// One IPv4 address declared on a server (`server_ips`). See
-/// `conception/01-multi-ip.md` §3.
+/// One IPv4 address declared on a server (`server_ips`).
 #[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow)]
 pub struct ServerIpRow {
     pub id: Uuid,

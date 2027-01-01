@@ -1,4 +1,4 @@
-//! Off-site disaster recovery snapshots: configuration API (lot 2, 2.3/2.4).
+//! Off-site disaster recovery snapshots: configuration API (batch 2, 2.3/2.4).
 //!
 //! Every route is admin-only. The recovery key (an age X25519 identity) is
 //! returned ONCE, by `POST /api/dr/recipient`, with `Cache-Control: no-store`;

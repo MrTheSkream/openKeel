@@ -29,7 +29,7 @@ fn backups_root() -> PathBuf { test_root().join("backups") }
 #[cfg(test)]
 fn staging_root() -> PathBuf { test_root().join("backups/.staging") }
 
-/// Directory inside the archive that holds everything CyberHunter - Panel adds to a site
+/// Directory inside the archive that holds everything openKeel adds to a site
 /// backup beyond the webroot itself. Deliberately NOT under `./` so it is a
 /// distinct top-level member and can be extracted (and excluded) on its own.
 const PAYLOAD_DIR: &str = ".dockpanel-backup";
@@ -735,7 +735,7 @@ pub fn list_backups(domain: &str) -> Result<Vec<BackupInfo>, String> {
     Ok(backups)
 }
 
-/// Extract the CyberHunter - Panel payload out of an archive into `stage`, if it has one.
+/// Extract the openKeel payload out of an archive into `stage`, if it has one.
 ///
 /// Returns `Ok(None)` for an archive that predates the payload (every archive
 /// made before v2.34.0) - that is a normal, expected shape, not an error.
@@ -798,7 +798,7 @@ async fn extract_payload(archive: &str, stage: &Path) -> Result<Option<Manifest>
 
     if manifest.schema > MANIFEST_SCHEMA {
         return Err(format!(
-            "Backup was made by a newer CyberHunter - Panel (manifest schema {}, this agent understands {MANIFEST_SCHEMA}). Update this server before restoring it.",
+            "Backup was made by a newer openKeel (manifest schema {}, this agent understands {MANIFEST_SCHEMA}). Update this server before restoring it.",
             manifest.schema
         ));
     }

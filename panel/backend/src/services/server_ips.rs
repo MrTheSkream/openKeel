@@ -1,4 +1,4 @@
-//! Multi-IP: which address an object uses (conception/01-multi-ip.md §5.3).
+//! Multi-IP: which address an object uses.
 //!
 //! Three questions, answered once here so the vhost, the DNS writers, the DNS
 //! checks and the mail sync cannot disagree:

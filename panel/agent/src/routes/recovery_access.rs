@@ -1,4 +1,4 @@
-//! Agent endpoints for the "Accès de récupération" (pull access for an
+//! Agent endpoints for the "Recovery access" (pull access for an
 //! external NAS). Thin: the logic lives in `services::recovery_access`.
 //!
 //! Refusals carry a French sentence in `{"error": …}`: 400 invalid value,
@@ -36,7 +36,7 @@ where
 {
     tokio::spawn(f)
         .await
-        .map_err(|e| to_api(RaError::Failed(format!("tâche interrompue : {e}"))))?
+        .map_err(|e| to_api(RaError::Failed(format!("task interrupted: {e}"))))?
         .map(Json)
         .map_err(to_api)
 }

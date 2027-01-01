@@ -26,7 +26,7 @@ pub async fn is_installed() -> bool {
     tokio::fs::metadata(SYFT_BIN).await.is_ok()
 }
 
-/// Install syft via Anchore's official installer script into the CyberHunter - Panel
+/// Install syft via Anchore's official installer script into the openKeel
 /// data directory so the hardened agent sandbox can read/write it.
 pub async fn install_syft() -> Result<(), String> {
     if is_installed().await {

@@ -217,7 +217,7 @@ pub fn verify_service_identity(
         || l.get("dockpanel.type").is_some()
     {
         return Err(format!(
-            "{expected} is not an app deployed by CyberHunter - Panel; refusing to link it"
+            "{expected} is not an app deployed by openKeel; refusing to link it"
         ));
     }
     if l.get("dockpanel.user.id").map(String::as_str) != Some(owner) {
@@ -421,7 +421,7 @@ pub fn verify_db_identity(
         || l.get("dockpanel.db.name").map(String::as_str) != Some(db_name)
     {
         return Err(format!(
-            "{expected} is not a database managed by CyberHunter - Panel; refusing to link it"
+            "{expected} is not a database managed by openKeel; refusing to link it"
         ));
     }
     Ok(())

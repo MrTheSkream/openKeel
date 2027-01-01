@@ -7,6 +7,7 @@ import CommandPalette from "./CommandPalette";
 import LayoutSwitcher from "./LayoutSwitcher";
 import { Icon } from "../data/icons";
 import { useState, useRef, useEffect } from "react";
+import { BrandMark, BrandName } from "./Brand";
 
 /* ── Server Selector (Nexus style) ────────────────────────────────────── */
 function ServerSelector() {
@@ -106,18 +107,12 @@ export default function NexusLayout() {
             ) : (
               <>
                 <div className="w-8 h-8 bg-rust-500 rounded-lg flex items-center justify-center">
-                  <svg className="w-5 h-5 text-dark-950" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
-                    <path d="M5 16h4" strokeLinecap="square" />
-                    <path d="M5 12h8" strokeLinecap="square" />
-                    <path d="M5 8h6" strokeLinecap="square" />
-                    <rect x="16" y="7" width="4" height="4" fill="currentColor" stroke="none" />
-                    <rect x="16" y="13" width="4" height="4" fill="currentColor" stroke="none" />
-                  </svg>
+                  <BrandMark className="w-5 h-5 text-white" />
                 </div>
                 {!branding.hideBranding && (
                   <span className="text-lg font-bold tracking-tight">
-                    {branding.panelName === "CyberHunter - Panel" ? (
-                      <><span className="text-rust-400">CyberHunter</span><span className="text-dark-50"> - Panel</span></>
+                    {branding.panelName === "openKeel" ? (
+                      <BrandName />
                     ) : (
                       <span className="text-dark-50">{branding.panelName}</span>
                     )}

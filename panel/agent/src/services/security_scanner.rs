@@ -89,7 +89,7 @@ const SECRET_PATTERNS: &[SecretPattern] = &[
 
 /// File types scanned for secrets - source + config where credentials get hardcoded.
 /// `.env*` is deliberately NOT included: an env file is the CORRECT home for a secret (and
-/// CyberHunter - Panel's nginx blocks dotfiles from being served), so flagging one would be pure noise.
+/// openKeel's nginx blocks dotfiles from being served), so flagging one would be pure noise.
 const SECRET_INCLUDE_GLOBS: &[&str] = &[
     "*.php", "*.js", "*.jsx", "*.ts", "*.tsx", "*.mjs", "*.cjs", "*.py", "*.rb",
     "*.go", "*.java", "*.cs", "*.yml", "*.yaml", "*.json", "*.xml", "*.ini",
@@ -236,7 +236,7 @@ async fn scan_open_ports() -> Vec<Finding> {
     let mut findings = Vec::new();
     let mut seen_ports = std::collections::HashSet::new();
 
-    // Expected ports on a web/panel server. This list means "ports CyberHunter - Panel
+    // Expected ports on a web/panel server. This list means "ports openKeel
     // itself puts here", so an entry outlives its listener as a blind spot:
     // 9090 was dropped in s305 with the loopback command-forwarding listener
     // that bound it. Anything answering on 9090 now is genuinely not ours and
@@ -441,7 +441,7 @@ async fn scan_container_vulnerabilities() -> Vec<Finding> {
         Err(_) => return Vec::new(),
     };
 
-    // List CyberHunter - Panel-managed containers
+    // List openKeel-managed containers
     let containers = docker
         .list_containers(Some(bollard::container::ListContainersOptions::<String> {
             all: false,
@@ -690,7 +690,7 @@ async fn scan_secrets_in(roots: &[&str]) -> Vec<Finding> {
                         file_path: Some(file),
                         remediation: Some(
                             "Move the secret out of the webroot into an environment variable \
-                             (a .env file is not served by CyberHunter - Panel's nginx) and rotate the \
+                             (a .env file is not served by openKeel's nginx) and rotate the \
                              exposed credential."
                                 .into(),
                         ),

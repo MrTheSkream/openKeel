@@ -1,4 +1,4 @@
-//! In-memory jobs for the long mail and DNS backup operations (lot 3).
+//! In-memory jobs for the long mail and DNS backup operations (batch 3).
 //!
 //! `POST /mail/archive`, `/mail/restore`, `/dns/archive` and `/dns/restore`
 //! answer 202 `{"job_id"}` for anything that can outlast the panel's ~60 s

@@ -928,7 +928,7 @@ async fn get_cert_expiry(cert_path: &str) -> Option<String> {
 
 /// Get SSL certificate status for a domain.
 /// The issuer of the certificate installed for `domain`, but ONLY when that
-/// issuer proves CyberHunter - Panel did not put it there.
+/// issuer proves openKeel did not put it there.
 ///
 /// ⛔ THIS IS THE LAST GATE BEFORE AN ACME ORDER OVERWRITES A FILE. It is placed
 /// at the two write primitives rather than at their callers because the callers
@@ -986,7 +986,7 @@ pub(crate) fn foreign_issuer_of(status: &CertStatus) -> Option<String> {
 fn foreign_cert_refusal(domain: &str, issuer: &str) -> String {
     format!(
         "{FOREIGN_CERT_REFUSED}Refusing to issue a Let's Encrypt certificate for {domain}: the certificate already \
-         installed there was issued by {issuer}, not by CyberHunter - Panel, and ordering would overwrite \
+         installed there was issued by {issuer}, not by openKeel, and ordering would overwrite \
          it. Renew it wherever it was issued, or pass --force if you intend to replace it."
     )
 }
@@ -1959,8 +1959,8 @@ mod private_key_match_tests {
 mod challenge_cleanup_tests {
     use super::*;
 
-    /// Une commande ne supprime que les jetons qu'elle a écrits : celui d'une
-    /// autre commande (un autre domaine) qui attend encore la CA reste en place.
+    /// An order only removes the tokens it wrote: the token of another order
+    /// (another domain) still waiting for the CA stays in place.
     #[test]
     fn an_order_removes_only_its_own_tokens() {
         let dir = std::env::temp_dir().join(format!("acme-cleanup-{}", std::process::id()));
@@ -1974,8 +1974,8 @@ mod challenge_cleanup_tests {
         files.0.push(mine.to_string_lossy().into_owned());
         drop(files);
 
-        assert!(!mine.exists(), "le jeton de la commande est resté après elle");
-        assert!(theirs.exists(), "la commande a supprimé le jeton d'une autre commande");
+        assert!(!mine.exists(), "the order's token was left behind after it");
+        assert!(theirs.exists(), "the order removed another order's token");
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

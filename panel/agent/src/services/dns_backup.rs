@@ -1,4 +1,4 @@
-//! DNS backups (lot 3): one JSON export per zone (made by the panel through
+//! DNS backups (batch 3): one JSON export per zone (made by the panel through
 //! the PowerDNS API, stored here), and an always-encrypted snapshot of the
 //! whole PowerDNS database, which is the only copy of DNSSEC keys.
 //!
@@ -839,7 +839,7 @@ mod tests {
 
     #[test]
     fn backend_from_the_installers_sqlite_conf() {
-        let conf = "# CyberHunter - Panel PowerDNS configuration (SQLite backend)\nlaunch=gsqlite3\ngsqlite3-database=/var/lib/powerdns/pdns.sqlite3\n\napi=yes\napi-key=SECRET\n";
+        let conf = "# openKeel PowerDNS configuration (SQLite backend)\nlaunch=gsqlite3\ngsqlite3-database=/var/lib/powerdns/pdns.sqlite3\n\napi=yes\napi-key=SECRET\n";
         assert_eq!(
             detect_backend(conf),
             Ok(PdnsBackend::Sqlite { database: PathBuf::from("/var/lib/powerdns/pdns.sqlite3") })

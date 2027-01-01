@@ -47,7 +47,7 @@ async function fetchReport(siteId: string): Promise<Report> {
   }
   if (res.status === 404) return { kind: "none" };
   let text = data.error || `Could not load the report (${res.status})`;
-  if (data.code === "agent_unreachable") text = "Agent offline - the CyberHunter - Panel agent is not responding.";
+  if (data.code === "agent_unreachable") text = "Agent offline - the openKeel agent is not responding.";
   return { kind: "error", text };
 }
 

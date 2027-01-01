@@ -5,9 +5,9 @@
 //! repository when it does not. An `update.conf` that exists but is invalid
 //! gives `no_source`, and then nothing contacts GitHub or installs anything.
 //!
-//! The token is optional (conception 12, D2). Without one, GitHub is queried
+//! The token is optional. Without one, GitHub is queried
 //! anonymously, which is enough for a public release repository; a private one
-//! needs a token. There is no release signature (conception 12, D6): a release
+//! needs a token. There is no release signature: a release
 //! is installed only once every file matched its SHA-256 and size against the
 //! release's `checksums.txt` (`release_fetch`).
 //!
@@ -29,12 +29,15 @@ pub const UPDATE_CONF_PATH: &str = "/etc/dockpanel/update.conf";
 pub const DEFAULT_TOKEN_FILE: &str = "/etc/dockpanel/update-token";
 /// Release repository used when the operator does not name one: this
 /// project's public repository, readable without a token.
-pub const DEFAULT_UPDATE_REPO: &str = "MrTheSkream/cyberhunter-panel";
+pub const DEFAULT_UPDATE_REPO: &str = "MrTheSkream/openKeel";
+/// Where releases were published before the project became openKeel. A config
+/// that still names it follows the project to its new repository.
+const LEGACY_UPDATE_REPO: &str = "MrTheSkream/cyberhunter-panel";
 /// Every path the config may name lives under this directory.
 const CONF_DIR: &str = "/etc/dockpanel/";
 /// The only accepted name of the token file, inside the config directory.
 const TOKEN_FILE_NAME: &str = "update-token";
-const CONF_HEADER: &str = "# Managed by CyberHunter - Panel (Telemetry, Updates)";
+const CONF_HEADER: &str = "# Managed by openKeel (Telemetry, Updates)";
 
 pub const REASON_NO_SOURCE: &str = "no_source";
 
@@ -120,6 +123,11 @@ fn read_conf_in(text: &str, dir: &str) -> Result<UpdateSource, ConfError> {
     if !validate_repo(&repo) {
         return Err(ConfError::Invalid("UPDATE_REPO is not owner/name"));
     }
+    let repo = if repo.eq_ignore_ascii_case(LEGACY_UPDATE_REPO) {
+        DEFAULT_UPDATE_REPO.to_string()
+    } else {
+        repo
+    };
     let token_file = token_file.ok_or(ConfError::Invalid("UPDATE_TOKEN_FILE is missing"))?;
     if !validate_token_path(&token_file, dir) {
         return Err(ConfError::Invalid(
@@ -480,14 +488,17 @@ pub(crate) mod tests {
         d
     }
 
-    const VALID: &str = "# Managed by CyberHunter - Panel (Telemetry, Updates)\n\
-                         UPDATE_REPO=MrTheSkream/cyberhunter-panel\n\
+    const VALID: &str = "# Managed by openKeel (Telemetry, Updates)\n\
+                         UPDATE_REPO=MrTheSkream/openKeel\n\
                          UPDATE_TOKEN_FILE=/etc/dockpanel/update-token\n";
 
     #[test]
     fn a_valid_conf_is_read() {
         let s = read_conf(VALID).unwrap();
-        assert_eq!(s.repo, "MrTheSkream/cyberhunter-panel");
+        assert_eq!(s.repo, "MrTheSkream/openKeel");
+        // A config written before the rename follows the project.
+        let old = VALID.replace("MrTheSkream/openKeel", "MrTheSkream/cyberhunter-panel");
+        assert_eq!(read_conf(&old).unwrap().repo, "MrTheSkream/openKeel");
         assert_eq!(s.token_file, PathBuf::from("/etc/dockpanel/update-token"));
     }
 
@@ -576,7 +587,7 @@ pub(crate) mod tests {
     }
 
     /// Configured means a valid source, nothing else: no compiled key, no
-    /// signature, no token (conception 12, D6).
+    /// signature, no token.
     #[test]
     fn the_predicate_is_a_valid_source_and_nothing_else() {
         let s = evaluate(read_conf(VALID), true);
@@ -601,7 +612,7 @@ pub(crate) mod tests {
         assert!(s.configured, "{s:?}");
         assert_eq!(s.reason, None);
         assert!(!s.token_set);
-        assert_eq!(s.repo.as_deref(), Some("MrTheSkream/cyberhunter-panel"));
+        assert_eq!(s.repo.as_deref(), Some("MrTheSkream/openKeel"));
     }
 
     #[test]
@@ -613,7 +624,7 @@ pub(crate) mod tests {
         assert!(s.configured, "{s:?}");
         assert_eq!(s.reason, None);
         assert_eq!(s.repo.as_deref(), Some(DEFAULT_UPDATE_REPO));
-        assert_eq!(DEFAULT_UPDATE_REPO, "MrTheSkream/cyberhunter-panel");
+        assert_eq!(DEFAULT_UPDATE_REPO, "MrTheSkream/openKeel");
         assert!(!s.token_set);
         let src = s.source.as_ref().unwrap();
         assert_eq!(src.token_file, dir.join("update-token"), "default token file next to the config");

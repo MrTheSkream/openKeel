@@ -1,4 +1,4 @@
-//! Restore of an off-site disaster recovery snapshot (lot 2, step 2.5).
+//! Restore of an off-site disaster recovery snapshot (batch 2, step 2.5).
 //!
 //! Shared by the panel ("Restore from remote snapshot", `routes::dr_restore`)
 //! and the command line of a freshly installed machine (`dockpanel-api dr

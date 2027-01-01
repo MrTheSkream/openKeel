@@ -124,7 +124,7 @@ pub async fn diagnostics_fix(
             // cannot later collapse it into an incident id the way the agent's 500
             // did.
             //
-            // ⚠ It must NOT claim the certificate came from outside CyberHunter - Panel,
+            // ⚠ It must NOT claim the certificate came from outside openKeel,
             // because very often it did not: the agent issues certificates for
             // Docker apps, Compose stacks, Git deploys and mail domains, and NONE
             // of those becomes a `sites` row - a Docker app has no table at all, it
@@ -152,7 +152,7 @@ pub async fn diagnostics_fix(
             .unwrap_or(None);
 
             // A stack is the one claimant whose answer depends on its TLS MODE.
-            // "CyberHunter - Panel issued this and a redeploy reissues it" is true of an
+            // "openKeel issued this and a redeploy reissues it" is true of an
             // `acme` stack and FALSE of a `provided` one, whose live certificate
             // is the operator's own, served from the registry - the expiring
             // file this button was clicked about is then a leftover under the
@@ -189,12 +189,12 @@ pub async fn diagnostics_fix(
                         .to_string()
                 }
                 Some((kind,)) => format!(
-                    "A {kind} in this panel uses that name, and CyberHunter - Panel issued this \
+                    "A {kind} in this panel uses that name, and openKeel issued this \
                      certificate for it - but only certificates attached to a SITE can be \
                      renewed from here. Redeploy that {kind} to reissue it."
                 ),
                 None => "No site, mail domain, Git deploy, Docker app or Compose stack in \
-                         this panel claims that name - so this is a certificate CyberHunter - Panel \
+                         this panel claims that name - so this is a certificate openKeel \
                          does not manage, such as a DNS-01 wildcard or one installed by \
                          hand, and it is renewed wherever it was issued."
                     .to_string(),

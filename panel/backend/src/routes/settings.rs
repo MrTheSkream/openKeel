@@ -311,7 +311,7 @@ pub async fn update(
                 "username": map.get("smtp_username").cloned().unwrap_or_default(),
                 "password": smtp_password,
                 "from": map.get("smtp_from").cloned().unwrap_or_default(),
-                "from_name": map.get("smtp_from_name").cloned().unwrap_or_else(|| "CyberHunter - Panel".to_string()),
+                "from_name": map.get("smtp_from_name").cloned().unwrap_or_else(|| "openKeel".to_string()),
                 "encryption": map.get("smtp_encryption").cloned().unwrap_or_else(|| "starttls".to_string()),
             });
 
@@ -482,7 +482,7 @@ pub async fn test_email(
 
     let map: HashMap<String, String> = rows.into_iter().map(|r| (r.key, r.value)).collect();
     let from = map.get("smtp_from").cloned().unwrap_or_default();
-    let from_name = map.get("smtp_from_name").cloned().unwrap_or_else(|| "CyberHunter - Panel".to_string());
+    let from_name = map.get("smtp_from_name").cloned().unwrap_or_else(|| "openKeel".to_string());
 
     // Name what is missing: "not configured" read as "nothing saved" to an
     // operator whose host, username and password were saved and only the From
@@ -557,9 +557,9 @@ pub async fn test_webhook(
         .map_err(|e| err(StatusCode::BAD_REQUEST, &format!("Invalid webhook URL: {e}")))?;
 
     let payload = if service == "slack" {
-        serde_json::json!({ "text": "CyberHunter - Panel test notification - your Slack webhook is working!" })
+        serde_json::json!({ "text": "openKeel test notification - your Slack webhook is working!" })
     } else {
-        serde_json::json!({ "content": "CyberHunter - Panel test notification - your Discord webhook is working!" })
+        serde_json::json!({ "content": "openKeel test notification - your Discord webhook is working!" })
     };
 
     let client = crate::helpers::pinned_client(
@@ -599,7 +599,7 @@ pub async fn branding(
 
     let map: HashMap<String, String> = rows.into_iter().collect();
 
-    let global_name = map.get("panel_name").cloned().unwrap_or_else(|| "CyberHunter - Panel".into());
+    let global_name = map.get("panel_name").cloned().unwrap_or_else(|| "openKeel".into());
     let global_logo = map.get("logo_url").cloned().unwrap_or_default();
     let global_accent = map.get("accent_color").cloned().unwrap_or_default();
     let global_hide = map.get("hide_branding").map(|v| v == "true").unwrap_or(false);

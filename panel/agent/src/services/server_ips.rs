@@ -1,4 +1,4 @@
-//! Server IPv4 inventory and management - the CyberHunter - Panel equivalent of
+//! Server IPv4 inventory and management - the openKeel equivalent of
 //! HestiaCP's `v-add-sys-ip` / `v-delete-sys-ip`.
 //!
 //! Two layers, deliberately kept apart:

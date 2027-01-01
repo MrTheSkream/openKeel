@@ -9,7 +9,7 @@ use crate::safe_cmd::safe_command;
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
 
-// Scanner lives inside the CyberHunter - Panel data dir so it works under the hardened
+// Scanner lives inside the openKeel data dir so it works under the hardened
 // agent sandbox (ProtectSystem=strict, ProtectHome=yes) without needing write
 // access to /usr/local/bin or $HOME.
 const GRYPE_DIR: &str = "/var/lib/dockpanel/scanners";
@@ -62,7 +62,7 @@ pub async fn is_installed() -> bool {
     tokio::fs::metadata(GRYPE_BIN).await.is_ok()
 }
 
-/// Install grype via Anchore's official installer script into the CyberHunter - Panel
+/// Install grype via Anchore's official installer script into the openKeel
 /// data directory so the hardened agent sandbox can read/write it.
 pub async fn install_grype() -> Result<(), String> {
     if is_installed().await {

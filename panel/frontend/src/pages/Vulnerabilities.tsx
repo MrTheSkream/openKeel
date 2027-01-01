@@ -9,13 +9,10 @@ import { useVulnSummary, type VulnSummaryTarget } from "../components/VulnBadge"
 import { formatDate, timeAgo } from "../utils/format";
 
 /**
- * Page "Vulnerabilities" (conception 13, batch 3): every CVE the scanner found
+ * Page "Vulnerabilities": every CVE the scanner found
  * on the sites, Docker images and systems the caller may see. The API filters
  * by role, so the page is open to every account; Accept and Remove exception
  * are admin only, as is the per-server scanner state.
- *
- * Contracts: conception/13-scanner-cve-lot1-contrat.md (read API) and
- * conception/13-scanner-cve-lots2-5-contrat.md (exceptions, group_by=vuln).
  */
 
 const PAGE_SIZE = 100;

@@ -58,7 +58,7 @@ pub struct PortHolder {
 #[derive(Debug, Clone, Default)]
 pub struct HostFacts {
     pub used_ports: Vec<PortHolder>,
-    /// Names of containers CyberHunter - Panel already manages.
+    /// Names of containers openKeel already manages.
     pub taken_names: Vec<String>,
     pub mem_total_mb: Option<u64>,
     pub mem_used_mb: Option<u64>,
@@ -156,7 +156,7 @@ pub fn check_required_env(intent: &AppDeployIntent, specs: &[AppEnvSpec]) -> Pre
 /// equivalent, so a collision surfaces as a Docker error after the pull.
 ///
 /// Three sources, in order of authority: the host's own bind probe, then the
-/// containers CyberHunter - Panel manages, then the sites it proxies.
+/// containers openKeel manages, then the sites it proxies.
 pub fn check_port_available(intent: &AppDeployIntent, facts: &HostFacts) -> PrereqResult {
     let port = intent.port;
 
@@ -172,7 +172,7 @@ pub fn check_port_available(intent: &AppDeployIntent, facts: &HostFacts) -> Prer
         secret: false,
     });
 
-    // Something CyberHunter - Panel knows about holds it - we can name what.
+    // Something openKeel knows about holds it - we can name what.
     if let Some(holder) = facts.holder_of(port) {
         let mut r = APPS_PORT_CHECK
             .result(
@@ -190,7 +190,7 @@ pub fn check_port_available(intent: &AppDeployIntent, facts: &HostFacts) -> Prer
         Some(true) => APPS_PORT_CHECK.result(&APPS_PORT_FREE, &[("port", port_str.as_str())]),
         Some(false) => {
             // Nothing of ours holds it, yet the bind failed - so something outside
-            // CyberHunter - Panel does. We can't name it, but the consequence is identical.
+            // openKeel does. We can't name it, but the consequence is identical.
             let mut r = APPS_PORT_CHECK
                 .result(&APPS_PORT_HELD_BY_UNKNOWN, &[("port", port_str.as_str())]);
             if let Some(s) = suggestion {
@@ -372,7 +372,7 @@ mod tests {
         let facts = HostFacts { port_probe_free: Some(false), ..Default::default() };
         let r = check_port_available(&intent(), &facts);
         assert!(r.blocks());
-        assert!(r.detail.contains("managed by CyberHunter - Panel"));
+        assert!(r.detail.contains("managed by openKeel"));
         assert!(r.observed.is_empty(), "we cannot name a holder we don't manage");
     }
 

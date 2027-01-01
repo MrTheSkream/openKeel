@@ -181,7 +181,7 @@ async fn login_audit() -> Result<Json<serde_json::Value>, ApiErr> {
     Ok(Json(serde_json::json!({ "entries": entries })))
 }
 
-/// POST /security/panel-jail/setup - Create CyberHunter - Panel Fail2Ban jail.
+/// POST /security/panel-jail/setup - Create openKeel Fail2Ban jail.
 async fn setup_panel_jail() -> Result<Json<serde_json::Value>, ApiErr> {
     security::setup_panel_jail().await
         .map_err(|e| err(StatusCode::INTERNAL_SERVER_ERROR, &e))?;
@@ -340,7 +340,7 @@ async fn forensic_snapshot() -> Result<Json<serde_json::Value>, ApiErr> {
     })))
 }
 
-/// POST /security/db-backup - Backup CyberHunter - Panel's own PostgreSQL database (Feature 2).
+/// POST /security/db-backup - Backup openKeel's own PostgreSQL database (Feature 2).
 async fn db_backup() -> Result<Json<serde_json::Value>, ApiErr> {
     use crate::safe_cmd::safe_command;
 
@@ -420,7 +420,7 @@ async fn db_backup() -> Result<Json<serde_json::Value>, ApiErr> {
     }
 
     let size = std::fs::metadata(&filename).map(|m| m.len()).unwrap_or(0);
-    tracing::info!("CyberHunter - Panel DB backup created: {filename} ({size} bytes)");
+    tracing::info!("openKeel DB backup created: {filename} ({size} bytes)");
 
     Ok(Json(serde_json::json!({
         "filename": filename,
@@ -452,7 +452,7 @@ async fn db_backup() -> Result<Json<serde_json::Value>, ApiErr> {
 // path and requires zero hits, so do not write the literal here even to explain the
 // removal - describing it, as above, is deliberate. See lesson #340.
 
-/// Where a canary can actually be planted on a CyberHunter - Panel host.
+/// Where a canary can actually be planted on a openKeel host.
 ///
 /// The four this endpoint used to advertise - `/etc`, `/root`, `/home`,
 /// `/var/www` - were never a set this process could write. The unit runs under
@@ -500,7 +500,7 @@ async fn canary_setup() -> Result<Json<serde_json::Value>, ApiErr> {
 
     for (path, desc) in &CANARY_PLANT_PATHS {
         let content = format!(
-            "CYBERHUNTER - PANEL CANARY FILE - DO NOT TOUCH\n\
+            "OPENKEEL CANARY FILE - DO NOT TOUCH\n\
              Created: {}\n\
              Purpose: Intrusion detection tripwire\n\
              If you are reading this, security has been alerted.\n",

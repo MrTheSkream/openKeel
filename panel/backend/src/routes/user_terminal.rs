@@ -1,6 +1,5 @@
 //! Feature 9: the user terminal - a non-root shell, as a linked Linux user,
-//! attached to a persistent tmux session (conception/09-terminal-utilisateur.md,
-//! contracts B-3 to B-6).
+//! attached to a persistent tmux session.
 //!
 //! Everything here is NEW code beside `routes/terminal.rs`, which stays
 //! byte-for-byte unchanged: the `@server` and site shells keep their own ticket

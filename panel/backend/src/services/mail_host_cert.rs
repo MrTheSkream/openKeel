@@ -1,19 +1,20 @@
-//! Certificat `mail.<domaine>` d'un domaine mail, présenté par SNI (conception 14).
+//! The `mail.<domain>` certificate of a mail domain, presented through SNI.
 //!
-//! Émission et renouvellement automatiques (D9), appelés par l'auto-healer
-//! (`auto_renew_mail_host_certs`, même interrupteur que les sites) et par le
-//! bouton « Retry now » (`POST /api/mail/domains/{id}/host-cert/retry`, `force`).
+//! Automatic issuance and renewal (D9), called by the auto-healer
+//! (`auto_renew_mail_host_certs`, same switch as the sites) and by the
+//! "Retry now" button (`POST /api/mail/domains/{id}/host-cert/retry`, `force`).
 //!
-//! Pour un domaine à traiter :
-//! - verrou `issuance_lock` sur l'id du domaine mail (D5) : un passage à la fois ;
-//! - garde DNS `dns_gate_for(server, "mail.<d>")`, TOUJOURS appliquée, même avec
-//!   `force` : un nom qui ne pointe pas ici passe en `pending_dns` sans aucune
-//!   commande ACME, ce qui ménage les limites d'échec de Let's Encrypt ;
-//! - sinon `POST /mail/tls/issue { domain, email }` sur l'agent du serveur du
-//!   domaine, qui émet `mail.<d>` sans toucher à aucun vhost et reconstruit le SNI.
+//! For a domain to process:
+//! - `issuance_lock` on the mail domain's id (D5): one pass at a time;
+//! - DNS gate `dns_gate_for(server, "mail.<d>")`, ALWAYS applied, even with
+//!   `force`: a name that does not point here goes to `pending_dns` without any
+//!   ACME order, which spares Let's Encrypt's failure limits;
+//! - otherwise `POST /mail/tls/issue { domain, email }` on the agent of the
+//!   domain's server, which issues `mail.<d>` without touching any vhost and
+//!   rebuilds the SNI.
 //!
-//! `host_cert_checked_at` est mis à jour à chaque passage. Le message d'erreur
-//! enregistré est court et ne contient jamais de secret.
+//! `host_cert_checked_at` is updated on every pass. The stored error message is
+//! short and never contains a secret.
 
 use chrono::{DateTime, Utc};
 use sqlx::PgPool;
@@ -29,18 +30,18 @@ pub const STATUS_ACTIVE: &str = "active";
 pub const STATUS_IMPORTED: &str = "imported";
 pub const STATUS_FAILED: &str = "failed";
 
-/// `none` / `pending_dns` : au plus une vérification par heure.
+/// `none` / `pending_dns`: at most one check per hour.
 const CHECK_EVERY_HOURS: i64 = 1;
-/// `failed` : nouvel essai au bout de 6 h.
+/// `failed`: retried after 6 h.
 const FAILED_RETRY_HOURS: i64 = 6;
-/// `active` / `imported` : renouvellement à moins de 30 jours de l'expiration.
+/// `active` / `imported`: renewed less than 30 days before expiry.
 const RENEW_BEFORE_DAYS: i64 = 30;
-/// `active` / `imported` sans expiration connue : un nouvel essai par jour.
+/// `active` / `imported` with no known expiry: one retry per day.
 const UNKNOWN_EXPIRY_RECHECK_HOURS: i64 = 24;
-/// Longueur maximale du message d'erreur enregistré.
+/// Maximum length of the stored error message.
 const ERROR_MAX_CHARS: usize = 200;
 
-/// L'état exposé par l'API (liste, fiche, retry).
+/// The state exposed by the API (list, detail, retry).
 #[derive(Debug, Clone, serde::Serialize, sqlx::FromRow)]
 pub struct HostCertState {
     pub host_cert_status: String,
@@ -50,11 +51,11 @@ pub struct HostCertState {
 
 #[derive(Debug)]
 pub enum ProcessError {
-    /// Aucune ligne `mail_domains` avec cet id.
+    /// No `mail_domains` row with this id.
     NotFound,
-    /// Le domaine n'est rattaché à aucun serveur.
+    /// The domain is not attached to any server.
     NoServer,
-    /// L'agent du serveur du domaine est injoignable : rien n'est tenté ailleurs.
+    /// The agent of the domain's server is unreachable: nothing is tried elsewhere.
     AgentUnavailable(String),
     Db(String),
 }
@@ -70,15 +71,15 @@ impl std::fmt::Display for ProcessError {
     }
 }
 
-/// Faut-il traiter ce domaine maintenant ? (D9, pur)
+/// Should this domain be processed now? (D9, pure)
 ///
-/// - domaine actif uniquement, même avec `force` ;
-/// - `none`, `pending_dns` (et tout état inconnu) : au plus une fois par heure ;
-/// - `failed` : nouvel essai après 6 h ;
-/// - `active`, `imported` : renouvellement si l'expiration est à moins de 30 jours
-///   (ou inconnue) ;
-/// - `force` ignore ces délais (bouton « Retry now »), jamais la garde DNS, qui
-///   est appliquée ensuite par [`process_one`].
+/// - enabled domains only, even with `force`;
+/// - `none`, `pending_dns` (and any unknown state): at most once per hour;
+/// - `failed`: retried after 6 h;
+/// - `active`, `imported`: renewed when the expiry is less than 30 days away
+///   (or unknown);
+/// - `force` skips these delays ("Retry now" button), never the DNS gate, which
+///   [`process_one`] applies afterwards.
 pub fn needs_processing(
     status: &str,
     expiry: Option<DateTime<Utc>>,
@@ -98,27 +99,27 @@ pub fn needs_processing(
     };
     match status {
         STATUS_ACTIVE | STATUS_IMPORTED => match expiry {
-            // Un renouvellement qui échoue passe en `failed` ; tant qu'il est
-            // dû, une vérification par heure au plus.
+            // A renewal that fails goes to `failed`; as long as it is due,
+            // at most one check per hour.
             Some(e) => {
                 e - now < chrono::Duration::days(RENEW_BEFORE_DAYS) && checked_since(CHECK_EVERY_HOURS)
             }
-            // Expiration inconnue (réponse de l'agent sans `expiry` lisible) :
-            // une fois par jour, jamais une commande ACME par heure.
+            // Unknown expiry (agent answer without a readable `expiry`):
+            // once a day, never one ACME order per hour.
             None => checked_since(UNKNOWN_EXPIRY_RECHECK_HOURS),
         },
         STATUS_FAILED => checked_since(FAILED_RETRY_HOURS),
         STATUS_NONE | STATUS_PENDING_DNS => checked_since(CHECK_EVERY_HOURS),
-        // Un état inconnu (la contrainte CHECK l'interdit) se comporte comme `none`.
+        // An unknown state (the CHECK constraint forbids it) behaves like `none`.
         _ => checked_since(CHECK_EVERY_HOURS),
     }
 }
 
-/// Le message court enregistré pour un échec de l'agent (pur).
+/// The short message stored for an agent failure (pure).
 ///
-/// Le corps d'erreur de `/mail/tls/issue` est `{ "error": "...", "code": "..." }` :
-/// on garde `code: error`, tronqué. Un corps qui n'a pas cette forme n'est pas
-/// recopié (il pourrait contenir n'importe quoi) : seul le statut HTTP est gardé.
+/// The error body of `/mail/tls/issue` is `{ "error": "...", "code": "..." }`:
+/// `code: error` is kept, truncated. A body of any other shape is not copied
+/// (it could contain anything): only the HTTP status is kept.
 pub fn short_agent_error(err: &AgentError) -> String {
     let msg = match err {
         AgentError::Status(code, body) => {
@@ -179,9 +180,9 @@ fn truncate_chars(s: &str, max: usize) -> String {
     }
 }
 
-/// Clé de dédoublonnage de l'alerte d'échec, propre à chaque domaine mail : les
-/// alertes de l'hôte mail n'ont pas de `site_id`, donc la clé seule distingue
-/// deux domaines (`alerts.state_key` est en VARCHAR(100) : 17 + 36 caractères).
+/// Deduplication key of the failure alert, specific to each mail domain: mail
+/// host alerts have no `site_id`, so only the key tells two domains apart
+/// (`alerts.state_key` is VARCHAR(100): 17 + 36 characters).
 pub fn failure_state_key(mail_domain_id: Uuid) -> String {
     format!("{}:{mail_domain_id}", notifications::ssl_renewal_key::MAIL_HOST_FAILED)
 }
@@ -208,9 +209,9 @@ fn state_of(row: &Row) -> HostCertState {
     }
 }
 
-/// Écrit l'état et `host_cert_checked_at = NOW()`. `expiry` : `Some` remplace
-/// l'expiration, `None` la garde (un certificat encore valide reste affiché
-/// pendant `pending_dns` ou `failed`).
+/// Writes the state and `host_cert_checked_at = NOW()`. `expiry`: `Some`
+/// replaces the expiry, `None` keeps it (a certificate that is still valid stays
+/// shown during `pending_dns` or `failed`).
 async fn write_state(
     pool: &PgPool,
     id: Uuid,
@@ -234,10 +235,10 @@ async fn write_state(
     .ok_or(ProcessError::NotFound)
 }
 
-/// Qui reçoit l'alerte, et dont l'adresse sert de contact ACME : le propriétaire
-/// du site du même nom sur ce serveur s'il existe, sinon le premier
-/// administrateur. Le même choix que les sites : `resolve_acme_contact` replie
-/// ensuite sur `acme_contact_email` quand l'adresse n'est pas utilisable.
+/// Who receives the alert, and whose address is the ACME contact: the owner of
+/// the site of the same name on this server if there is one, else the first
+/// administrator. Same choice as for the sites: `resolve_acme_contact` then
+/// falls back to `acme_contact_email` when the address is not usable.
 async fn contact_user(pool: &PgPool, server_id: Uuid, domain: &str) -> Option<(Uuid, String)> {
     let owner: Option<(Uuid, String)> = sqlx::query_as(
         "SELECT u.id, u.email FROM sites s JOIN users u ON u.id = s.user_id \
@@ -261,10 +262,10 @@ async fn contact_user(pool: &PgPool, server_id: Uuid, domain: &str) -> Option<(U
     .flatten()
 }
 
-/// Traiter un domaine mail : D9 complet pour ce domaine.
+/// Process one mail domain: the whole of D9 for this domain.
 ///
-/// Renvoie l'état après le passage. Un domaine qui n'est pas à traiter, ou dont
-/// le verrou est déjà tenu, est renvoyé tel quel, sans écriture.
+/// Returns the state after the pass. A domain that is not due, or whose lock is
+/// already held, is returned as it is, without any write.
 pub async fn process_one(
     pool: &PgPool,
     agents: &AgentRegistry,
@@ -291,8 +292,8 @@ async fn process_with_agent(
     server_id: Uuid,
     force: bool,
 ) -> Result<HostCertState, ProcessError> {
-    // Un passage à la fois par domaine mail (D5). Pas d'attente : l'auto-healer
-    // réessaie au tour suivant, et le bouton renvoie l'état courant.
+    // One pass at a time per mail domain (D5). No waiting: the auto-healer
+    // retries on its next round, and the button returns the current state.
     let Ok(_issuance) =
         crate::services::issuance_lock::begin(mail_domain_id, Duration::ZERO, || async { false }).await
     else {
@@ -300,7 +301,7 @@ async fn process_with_agent(
         return Ok(state_of(&load(pool, mail_domain_id).await?));
     };
 
-    // Relu sous le verrou : un passage concurrent a pu le traiter.
+    // Re-read under the lock: a concurrent pass may have processed it.
     let row = load(pool, mail_domain_id).await?;
     let (domain, _, enabled, status, expiry, checked_at, _) = &row;
     if !needs_processing(status, *expiry, *checked_at, *enabled, Utc::now(), force) {
@@ -310,7 +311,7 @@ async fn process_with_agent(
     let host = format!("mail.{domain}");
     let was_valid = matches!(status.as_str(), STATUS_ACTIVE | STATUS_IMPORTED);
 
-    // Garde DNS : toujours, même avec `force`.
+    // DNS gate: always, even with `force`.
     if crate::helpers::dns_gate_for(pool, server_id, &host).await == crate::helpers::DnsGate::Skip {
         if crate::helpers::dns_gate_should_log(mail_domain_id) {
             tracing::info!(
@@ -402,7 +403,7 @@ async fn alert_failure(
         if was_valid { "critical" } else { "warning" },
         &format!("Mail certificate failed: {host}"),
         &format!(
-            "CyberHunter - Panel could not issue the certificate for the mail host {host}: {msg}. \
+            "openKeel could not issue the certificate for the mail host {host}: {msg}. \
              Mail clients connecting to {host} receive the panel's certificate instead. \
              It is retried automatically every 6 hours, or now from the mail domain's page."
         ),
@@ -411,8 +412,8 @@ async fn alert_failure(
     .await;
 }
 
-/// L'étape de l'auto-healer : tous les domaines mail actifs qui sont dus (D9).
-/// Un serveur injoignable est sauté : jamais d'émission par un autre hôte.
+/// The auto-healer step: every enabled mail domain that is due (D9).
+/// An unreachable server is skipped: never an issuance by another host.
 pub async fn auto_renew_mail_host_certs(pool: &PgPool, agents: &AgentRegistry) {
     let rows: Vec<(Uuid, Uuid, String, Option<DateTime<Utc>>, Option<DateTime<Utc>>)> = match sqlx::query_as(
         "SELECT md.id, md.server_id, md.host_cert_status, md.host_cert_expiry, md.host_cert_checked_at \
@@ -495,11 +496,11 @@ mod tests {
             assert!(!needs_processing(s, in_days(31), None, true, now(), false), "{s} 31 days");
             assert!(needs_processing(s, in_days(29), None, true, now(), false), "{s} 29 days");
             assert!(needs_processing(s, in_days(-1), None, true, now(), false), "{s} expired");
-            // Expiration inconnue : une fois par jour, pas à chaque heure.
+            // Unknown expiry: once a day, not every hour.
             assert!(needs_processing(s, None, None, true, now(), false), "{s} unknown expiry");
             assert!(!needs_processing(s, None, ago(2), true, now(), false), "{s} unknown expiry, 2 h");
             assert!(needs_processing(s, None, ago(24), true, now(), false), "{s} unknown expiry, 24 h");
-            // Dû, mais vérifié il y a 10 min : pas avant l'heure.
+            // Due, but checked 10 min ago: not before the hour is up.
             assert!(!needs_processing(s, in_days(10), Some(now() - chrono::Duration::minutes(10)), true, now(), false));
         }
     }

@@ -1,5 +1,5 @@
 //! Global `php.ini` editor helpers (per version, FPM only - never the CLI
-//! file). Contract: `conception/02-php-contrats.md` §A2/§A3.
+//! file).
 //!
 //! Pure: [`read_ini_values`], [`set_ini_values`], [`ini_test_passed`].
 

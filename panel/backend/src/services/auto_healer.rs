@@ -68,7 +68,7 @@ pub async fn run(
             auto_restart_services(&pool, &agents).await;
             auto_clean_disk(&pool, &agents).await;
             auto_renew_ssl(&pool, &agents).await;
-            // `mail.<d>` certificates (conception 14, D9): the same switch as the
+            // `mail.<d>` certificates: the same switch as the
             // sites' renewals, each on the mail domain's own server.
             auto_renew_mail_host_certs(&pool, &agents).await;
             auto_sleep_idle_containers(&pool, &agents).await;
@@ -638,7 +638,7 @@ async fn auto_clean_disk(pool: &PgPool, agents: &AgentRegistry) {
             .await;
 
         // The reclaim is opt-in and scoped; see `docker-reclaim` in the agent's
-        // diagnostics. It never removes anything CyberHunter - Panel manages, and never
+        // diagnostics. It never removes anything openKeel manages, and never
         // anything a tenant is only sleeping.
         if reclaim_enabled(pool).await {
             tracing::info!("Auto-heal: reclaiming unmanaged Docker resources on {server_name}");
@@ -745,7 +745,7 @@ async fn ssl_renewal_blocked(
         "critical",
         &format!("SSL renewal blocked: {domain}"),
         &format!(
-            "CyberHunter - Panel cannot renew the certificate for {domain}: {reason}. \
+            "openKeel cannot renew the certificate for {domain}: {reason}. \
              Until this is fixed the certificate will expire and the site will \
              stop loading. Set a contact address under Settings → SSL, or on the \
              site owner's account."
@@ -814,7 +814,7 @@ async fn ssl_dns01_downgraded_alert(
         &format!("SSL certificate downgraded: {domain}"),
         &format!(
             "The certificate for {domain} covered {losing} and could not be re-ordered over \
-             DNS-01 before it expired, so CyberHunter - Panel issued a single-name certificate for \
+             DNS-01 before it expired, so openKeel issued a single-name certificate for \
              {domain} instead. Any other name it covered is no longer covered. Add the \
              Cloudflare zone and API token under DNS management, then re-issue from the \
              site's SSL tab."
@@ -894,19 +894,19 @@ async fn auto_renew_ssl(pool: &PgPool, agents: &AgentRegistry) {
         // ⛔ A renewal is a REPLACEMENT - see the same guard in `security_scanner`.
         // The agent writes the new certificate over `fullchain.pem`, which is the
         // file an uploaded certificate occupies too, so aiming ACME at a
-        // certificate CyberHunter - Panel did not issue destroys a paid asset. Asked before
+        // certificate openKeel did not issue destroys a paid asset. Asked before
         // the ARI dance and before any order, so the wasted work is skipped with
         // it. `None` means "not proven foreign" and must still renew: refusing on
         // doubt lets a real certificate lapse.
         if let Some(issuer) = crate::helpers::foreign_cert_issuer(&agent, domain).await {
             tracing::info!(
                 "Auto-heal: NOT renewing {domain} - the installed certificate was issued \
-                 by {issuer}, not by CyberHunter - Panel. Renewing would replace it."
+                 by {issuer}, not by openKeel. Renewing would replace it."
             );
             continue;
         }
 
-        // DNS gate (conception 05 D3), HTTP-01 only: a DNS-01 or wildcard site
+        // DNS gate, HTTP-01 only: a DNS-01 or wildcard site
         // legitimately resolves elsewhere. A domain whose A/AAAA records name
         // none of this server's addresses cannot pass HTTP-01 from here, so no
         // ARI call and no order: an imported batch whose DNS has not moved yet
@@ -1167,7 +1167,7 @@ async fn auto_renew_ssl(pool: &PgPool, agents: &AgentRegistry) {
         // `uuid::Uuid::nil()`, `fk_activity_logs_user` rejected the insert, and
         // `log_activity` swallowed the error into a warn. `COUNT(*)` was therefore
         // permanently 0, the `if recent > 0 { continue }` above never fired, and a
-        // certificate CyberHunter - Panel cannot renew was re-ordered from the CA on every
+        // certificate openKeel cannot renew was re-ordered from the CA on every
         // 120-second tick, for ever - by the cooldown whose own comment says it
         // exists "to prevent hammering the CA if renewal keeps failing". The agent
         // does not cheaply refuse these: it validates the domain's shape and then
@@ -1402,7 +1402,7 @@ async fn send_weekly_digest(pool: &PgPool) {
 
     let body_html = format!(
         r#"<div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
-            <h2 style="color: #4f46e5;">CyberHunter - Panel Weekly Summary</h2>
+            <h2 style="color: #4f46e5;">openKeel Weekly Summary</h2>
             <p>Here's what happened in the last 7 days:</p>
             <table style="border-collapse: collapse; width: 100%; margin: 16px 0;">
                 <tr><td style="padding: 8px; border-bottom: 1px solid #e5e7eb; font-weight: 600;">Alerts</td><td style="padding: 8px; border-bottom: 1px solid #e5e7eb;">{}</td></tr>
@@ -1411,7 +1411,7 @@ async fn send_weekly_digest(pool: &PgPool) {
                 <tr><td style="padding: 8px; border-bottom: 1px solid #e5e7eb; font-weight: 600;">Deploys</td><td style="padding: 8px; border-bottom: 1px solid #e5e7eb;">{}</td></tr>
                 <tr><td style="padding: 8px; border-bottom: 1px solid #e5e7eb; font-weight: 600;">Security Scans</td><td style="padding: 8px; border-bottom: 1px solid #e5e7eb;">{}</td></tr>
             </table>
-            <p style="color: #6b7280; font-size: 14px;">Log in to your CyberHunter - Panel dashboard for full details.</p>
+            <p style="color: #6b7280; font-size: 14px;">Log in to your openKeel dashboard for full details.</p>
         </div>"#,
         alerts_7d.0, backups_7d.0, incidents_7d.0, deploys_7d.0, security_scans_7d.0,
     );
@@ -1428,7 +1428,7 @@ async fn send_weekly_digest(pool: &PgPool) {
         if let Err(e) = crate::services::email::send_email(
             pool,
             email,
-            "CyberHunter - Panel Weekly Summary",
+            "openKeel Weekly Summary",
             &body_html,
         )
         .await
@@ -1823,7 +1823,7 @@ async fn run_retention_cleanup(pool: &PgPool) {
             }
         }
 
-        // Mail (lot 3): per mailbox, plus the config, per server. Flat
+        // Mail (batch 3): per mailbox, plus the config, per server. Flat
         // directory, so the path is the file name under it.
         let excess_mail: Vec<(uuid::Uuid, String, Option<uuid::Uuid>)> = sqlx::query_as(
             "SELECT id, filename, server_id FROM ( \
@@ -1845,7 +1845,7 @@ async fn run_retention_cleanup(pool: &PgPool) {
             }
         }
 
-        // DNS (lot 3): per zone, plus the snapshot per backend, per server.
+        // DNS (batch 3): per zone, plus the snapshot per backend, per server.
         let excess_dns: Vec<(uuid::Uuid, String, Option<uuid::Uuid>)> = sqlx::query_as(
             "SELECT id, filename, server_id FROM ( \
                  SELECT id, filename, server_id, \
@@ -1950,7 +1950,7 @@ async fn run_retention_cleanup(pool: &PgPool) {
 
     // DB auto-backup: done via direct pg_dump (doesn't need agent client)
     if super::security_hardening::get_setting_bool(pool, "security_db_backup_enabled", true).await {
-        tracing::info!("Triggering CyberHunter - Panel DB auto-backup...");
+        tracing::info!("Triggering openKeel DB auto-backup...");
         // `bash` and `set -o pipefail` are both load-bearing (lesson #51). The exit
         // status of `pg_dump | gzip` is *gzip's*, and gzip compresses a truncated
         // stream and exits 0 - so under the previous `sh -c` (which is dash here,
@@ -1993,7 +1993,7 @@ async fn run_retention_cleanup(pool: &PgPool) {
                     let _ = std::fs::remove_file(&backup_file);
                     return;
                 }
-                tracing::info!("CyberHunter - Panel DB auto-backup completed");
+                tracing::info!("openKeel DB auto-backup completed");
                 // Cleanup old backups (keep 7)
                 if let Ok(entries) = std::fs::read_dir("/var/backups/dockpanel") {
                     let mut files: Vec<_> = entries

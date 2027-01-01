@@ -6,6 +6,7 @@ import { useServer } from "../context/ServerContext";
 import { Icon } from "../data/icons";
 import CommandPalette from "./CommandPalette";
 import LayoutSwitcher from "./LayoutSwitcher";
+import { BrandMark, BrandName } from "./Brand";
 
 export default function AtlasLayout() {
   const {
@@ -102,24 +103,10 @@ export default function AtlasLayout() {
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2 shrink-0 mr-6">
             <div className="w-8 h-8 bg-rust-500 rounded-md flex items-center justify-center">
-              <svg
-                className="w-5 h-5 text-dark-950"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                aria-hidden="true"
-              >
-                <path d="M5 16h4" strokeLinecap="square" />
-                <path d="M5 12h8" strokeLinecap="square" />
-                <path d="M5 8h6" strokeLinecap="square" />
-                <rect x="16" y="7" width="4" height="4" fill="currentColor" stroke="none" />
-                <rect x="16" y="13" width="4" height="4" fill="currentColor" stroke="none" />
-              </svg>
+              <BrandMark className="w-5 h-5 text-white" />
             </div>
             <span className="text-sm font-bold">
-              <span className="text-rust-400">CyberHunter</span>
-              <span className="text-dark-50"> - Panel</span>
+              <BrandName />
             </span>
           </Link>
 
@@ -378,24 +365,10 @@ export default function AtlasLayout() {
                 className="flex items-center gap-2"
               >
                 <div className="w-8 h-8 bg-rust-500 rounded-md flex items-center justify-center">
-                  <svg
-                    className="w-5 h-5 text-dark-950"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                    aria-hidden="true"
-                  >
-                    <path d="M5 16h4" strokeLinecap="square" />
-                    <path d="M5 12h8" strokeLinecap="square" />
-                    <path d="M5 8h6" strokeLinecap="square" />
-                    <rect x="16" y="7" width="4" height="4" fill="currentColor" stroke="none" />
-                    <rect x="16" y="13" width="4" height="4" fill="currentColor" stroke="none" />
-                  </svg>
+                  <BrandMark className="w-5 h-5 text-white" />
                 </div>
                 <span className="text-sm font-bold">
-                  <span className="text-rust-400">CyberHunter</span>
-                  <span className="text-dark-50"> - Panel</span>
+                  <BrandName />
                 </span>
               </Link>
               <button

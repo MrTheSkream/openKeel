@@ -2943,7 +2943,7 @@ fn spawn_deploy_task(
 
         // A pre-build command skips Nixpacks entirely and goes straight to
         // auto-detect, so the command always gets spliced into the Dockerfile
-        // CyberHunter - Panel controls - never silently discarded on a Nixpacks-success
+        // openKeel controls - never silently discarded on a Nixpacks-success
         // path the way the old host-exec pre-build-hook was (it used to fire
         // unconditionally after this block, with no check on whether
         // Nixpacks had already built the image and made its filesystem
@@ -3735,7 +3735,7 @@ fn dropped_service_refusal(yaml: &str) -> Option<String> {
         ("they", "them")
     };
     Some(format!(
-        "this repository's compose file gives no image for {}, and CyberHunter - Panel's Compose support \
+        "this repository's compose file gives no image for {}, and openKeel's Compose support \
          runs registry images rather than building them - {it} would be skipped and the deploy \
          would come up without {them}. Either name an already-built image for each of them, or \
          remove the compose file: without it this deployment builds your Dockerfile and also \
@@ -3999,7 +3999,7 @@ async fn set_github_status(token: &str, repo_url: &str, sha: &str, state: &str, 
 
     let target_url = target_url.unwrap_or_default();
     let description = match state {
-        "success" => "Deployed successfully via CyberHunter - Panel",
+        "success" => "Deployed successfully via openKeel",
         "failure" => "Deploy failed",
         "pending" => "Deploying...",
         _ => "Deploy status update",
@@ -4243,7 +4243,7 @@ pub async fn trigger_deploy_task(
 
     // A pre-build command skips Nixpacks entirely and goes straight to
     // auto-detect, so the command always gets spliced into the Dockerfile
-    // CyberHunter - Panel controls - mirrors spawn_deploy_task's twin block.
+    // openKeel controls - mirrors spawn_deploy_task's twin block.
     let pre_build_cmd = config.pre_build_cmd.as_deref().filter(|c| !c.trim().is_empty());
 
     if pre_build_cmd.is_some() {
@@ -4761,7 +4761,7 @@ async fn handle_preview_deploy(
     // Same GitHub-status wiring the regular/scheduled deploy paths already use
     // (`set_github_status`, 9 existing call sites) - a preview builds, deploys
     // and gets a subdomain today, but nothing tells GitHub a commit or PR where
-    // to find it, so the pusher has to go look in the CyberHunter - Panel UI instead of
+    // to find it, so the pusher has to go look in the openKeel UI instead of
     // seeing a status check / link on the commit.
     let github_token = config.github_token.clone();
     let github_target = preview_domain.as_deref().map(|d| deploy_url(d, effective_mode));

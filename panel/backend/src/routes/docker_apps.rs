@@ -646,7 +646,7 @@ pub async fn deploy(
                 // Dozzle's own docs before relying on it) or a forward-proxy
                 // header scheme, neither achievable through this template's
                 // env_vars alone. nginx auth_basic in front of the domain
-                // closes it at the layer CyberHunter - Panel already controls, reusing
+                // closes it at the layer openKeel already controls, reusing
                 // the same htpasswd mechanism Sites' own password-protect
                 // feature uses (routes/sites.rs::add_password_protect) -
                 // called here directly against the agent since a docker app
@@ -870,7 +870,7 @@ async fn gather_app_facts(
 
     let mut facts = HostFacts::default();
 
-    // Containers CyberHunter - Panel manages: their names and published ports.
+    // Containers openKeel manages: their names and published ports.
     //
     // The agent reports the CONTAINER name, which carries the `dockpanel-app-`
     // prefix the deploy adds (`dockpanel-app-pg-ok`), while the user types the
@@ -1385,7 +1385,7 @@ pub async fn update_app(
                         "Moved app data onto persistent storage",
                         "done",
                         Some(format!(
-                            "This app was deployed before CyberHunter - Panel gave it a persistent \
+                            "This app was deployed before openKeel gave it a persistent \
                              volume, so its data lived inside the container and would have \
                              been lost on this update. It has been copied to durable storage \
                              and will survive future updates: {}",
@@ -1408,7 +1408,7 @@ pub async fn update_app(
                         "Repaired file ownership on the app's data",
                         "done",
                         Some(format!(
-                            "CyberHunter - Panel v2.111.0 to v2.113.1 moved this app's data onto \
+                            "openKeel v2.111.0 to v2.113.1 moved this app's data onto \
                              persistent storage but left every file owned by root, so an app \
                              that does not run as root could not write it - if this one has \
                              been failing to start since it was last updated, that is why. \

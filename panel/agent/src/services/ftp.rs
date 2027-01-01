@@ -50,7 +50,7 @@ const SYSTEMCTL_TIMEOUT: Duration = Duration::from_secs(120);
 
 /// Contract A-2. No `pam_shells`: the sites' accounts have a nologin shell.
 /// `pam_listfile` on `/etc/ftpusers` keeps root and the system accounts out.
-pub const PAM_BODY: &str = "# Managed by CyberHunter - Panel (FTP server).\n\
+pub const PAM_BODY: &str = "# Managed by openKeel (FTP server).\n\
 auth    required pam_listfile.so item=user sense=deny file=/etc/ftpusers onerr=succeed\n\
 @include common-auth\n\
 @include common-account\n\
@@ -59,7 +59,7 @@ session required pam_loginuid.so\n";
 /// Contract A-2, step 8.
 /// `backend = auto` is added to the contract's body: vsftpd logs to a file,
 /// and a distro default of `backend = systemd` would ignore `logpath`.
-pub const JAIL_BODY: &str = "# Managed by CyberHunter - Panel (FTP server).\n\
+pub const JAIL_BODY: &str = "# Managed by openKeel (FTP server).\n\
 [vsftpd]\n\
 enabled = true\n\
 backend = auto\n\
@@ -113,7 +113,7 @@ impl FtpErr {
 /// a plain IPv4 listener is used instead.
 pub fn render_conf(cert: &str, key: &str, pasv_address: Option<IpAddr>, ipv6: bool) -> String {
     let mut lines: Vec<String> = vec![
-        "# Managed by CyberHunter - Panel (FTP server). Rewritten on every install or repair.".into(),
+        "# Managed by openKeel (FTP server). Rewritten on every install or repair.".into(),
     ];
     let (listen, listen_v6) = if ipv6 { ("NO", "YES") } else { ("YES", "NO") };
     let settings: Vec<(&str, String)> = vec![

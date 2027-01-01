@@ -104,7 +104,7 @@ const POSTFIX_VIRTUAL_ALIAS: &str = "/etc/postfix/virtual_alias_maps";
 const POSTFIX_SENDER_LOGIN: &str = "/etc/postfix/sender_login_maps";
 const DOVECOT_USERS: &str = "/etc/dovecot/users";
 const DKIM_KEYS_DIR: &str = "/etc/dockpanel/dkim";
-/// OpenDKIM's own config lives under the CyberHunter - Panel data dir, not at the
+/// OpenDKIM's own config lives under the openKeel data dir, not at the
 /// distro's `/etc/opendkim.conf`, so it can be written under the hardened
 /// agent sandbox (ProtectSystem=strict) - the unit's ReadWritePaths covers
 /// /etc/dockpanel but not bare files in /etc. Same reasoning as the scanner
@@ -162,7 +162,7 @@ pub fn router() -> Router<AppState> {
         .route("/mail/rate-limit/set", post(rate_limit_set))
         .route("/mail/rate-limit/status", get(rate_limit_status))
         .route("/mail/rate-limit/remove", post(rate_limit_remove))
-        // Mailbox Backup/Restore (lot 3: archive/restore jobs, polled at /backup-jobs/{id})
+        // Mailbox Backup/Restore (batch 3: archive/restore jobs, polled at /backup-jobs/{id})
         .route("/mail/archive", post(mail_archive).layer(axum::extract::DefaultBodyLimit::max(super::dns_backup::BACKUP_BODY_LIMIT)))
         .route("/mail/backup", post(mailbox_backup))
         .route("/mail/restore", post(mailbox_restore))
@@ -866,7 +866,7 @@ userdb {
 "#
     };
     let dovecot_base = format!(
-        r#"# CyberHunter - Panel Dovecot configuration
+        r#"# openKeel Dovecot configuration
 protocols = imap pop3 lmtp
 
 {dovecot_mail_and_auth}
@@ -1016,7 +1016,7 @@ async fn mail_uninstall() -> Result<Json<serde_json::Value>, ApiErr> {
     .await
     .map_err(|e| err(StatusCode::INTERNAL_SERVER_ERROR, &format!("Package removal failed: {e}")))?;
 
-    // 4. Remove CyberHunter - Panel mail config dirs (NOT /var/vmail - user mail data)
+    // 4. Remove openKeel mail config dirs (NOT /var/vmail - user mail data)
     let _ = tokio::fs::remove_dir_all("/etc/dockpanel/mail").await;
     let _ = tokio::fs::remove_dir_all("/etc/dockpanel/dkim").await;
 
@@ -1178,7 +1178,7 @@ async fn is_installed(package: &str) -> bool {
 // ── OpenDKIM wiring ─────────────────────────────────────────────────────
 
 /// Render OpenDKIM's config and the systemd drop-in that makes the daemon read
-/// it from the CyberHunter - Panel data dir instead of the distro path.
+/// it from the openKeel data dir instead of the distro path.
 ///
 /// Both targets are inside the agent's ReadWritePaths; the distro path is not,
 /// which is why writing it aborted the whole installer before anything below
@@ -2297,7 +2297,7 @@ fn webmail_nginx_block(port: u16) -> String {
     // to /?_task=login. proxy_redirect handles 30x Location: headers from
     // Roundcube; sub_filter rewrites embedded URLs in HTML/JSON bodies.
     format!(
-        "# CyberHunter - Panel webmail (Roundcube) reverse-proxy - managed by agent, do not edit\n\
+        "# openKeel webmail (Roundcube) reverse-proxy - managed by agent, do not edit\n\
          # v2.10.1: sub_filter rewrites Roundcube's root-anchored URLs (form action,\n\
          # comm_path) under /webmail/ so navigation doesn't land on the panel root.\n\
          location /webmail/ {{\n\
@@ -2430,8 +2430,8 @@ const ROUNDCUBE_DB_MOUNT: &str = "/var/roundcube/db";
 /// happened to have selected. It used to be that domain's apex
 /// (`ssl://example.com`), which no certificate on the box ever covers:
 /// Postfix and Dovecot present the panel's own certificate by default and
-/// `mail.<d>` ones by SNI only (conception/14). Roundcube verifies its peer, so
-/// every login failed with "Erreur de connexion au serveur de stockage"
+/// `mail.<d>` ones by SNI only. Roundcube verifies its peer, so
+/// every login failed with "Connection to storage server failed"
 /// (`Could not connect to ssl://<apex>:993`). `localhost`, the other old
 /// default, is the container itself.
 ///
@@ -2597,7 +2597,7 @@ async fn deploy_roundcube(port: u16, mail_host: &str) -> Result<(), String> {
         // users about exactly this in docker_apps.rs while floating itself.
         //
         // `1.7.x` rather than an exact `1.7.2`: this is a web-facing PHP app and
-        // nothing in CyberHunter - Panel would ever bump a frozen patch tag, so an exact
+        // nothing in openKeel would ever bump a frozen patch tag, so an exact
         // pin would quietly stop receiving CVE fixes. The `.x` line still gets
         // upstream's security rebuilds while ruling out the surprise major.
         //
@@ -3215,10 +3215,10 @@ async fn rate_limit_remove() -> Result<Json<serde_json::Value>, ApiErr> {
 
 // ── Mailbox Backup/Restore ──────────────────────────────────────────────
 //
-// Lot 3: the archives live in /var/backups/dockpanel/mail (so a policy can
+// Batch 3: the archives live in /var/backups/dockpanel/mail (so a policy can
 // send them away) and the work is in services::mail_backup. `/mail/archive`
 // and `/mail/restore` with `kind` answer 202 `{job_id}` (polled through
-// `GET /backup-jobs/{id}`); the pre-lot-3 shapes (`/mail/backup {email}`,
+// `GET /backup-jobs/{id}`); the pre-batch-3 shapes (`/mail/backup {email}`,
 // `/mail/restore {email, file}`) run the same code, wait up to
 // LEGACY_WAIT_SECS for it and answer as before, or 202 with the job id when
 // the mailbox is too big to finish in time (the job still goes to the end).
@@ -3266,7 +3266,7 @@ fn still_running(job_id: &str, what: &str) -> (StatusCode, Json<serde_json::Valu
     )
 }
 
-/// POST /mail/archive - Lot 3: archive one mailbox or the mail config (job).
+/// POST /mail/archive - Batch 3: archive one mailbox or the mail config (job).
 async fn mail_archive(
     Json(body): Json<mail_backup::MailArchiveRequest>,
 ) -> Result<(StatusCode, Json<serde_json::Value>), ApiErr> {
@@ -3298,8 +3298,8 @@ async fn mail_archive(
     Ok(super::dns_backup::accepted(job_id))
 }
 
-/// POST /mail/backup - Manual backup of one mailbox (pre-lot-3 shape), through
-/// the lot 3 code: hot tar whose exit code 1 is accepted, new name, new
+/// POST /mail/backup - Manual backup of one mailbox (pre-batch-3 shape), through
+/// the batch 3 code: hot tar whose exit code 1 is accepted, new name, new
 /// directory, unencrypted.
 async fn mailbox_backup(
     Json(body): Json<MailboxBackupRequest>,
@@ -3327,8 +3327,8 @@ async fn mailbox_backup(
     ))
 }
 
-/// POST /mail/restore - Lot 3 (`kind` present): a mailbox (job) or the
-/// manifest of a config archive (200). Pre-lot-3 (`{email, file}`): the
+/// POST /mail/restore - Batch 3 (`kind` present): a mailbox (job) or the
+/// manifest of a config archive (200). Pre-batch-3 (`{email, file}`): the
 /// archive must belong to that address, merged, then force-resync.
 async fn mailbox_restore(
     Json(body): Json<mail_backup::MailRestoreRequest>,
@@ -3368,8 +3368,8 @@ async fn mailbox_restore(
     }
 }
 
-/// GET /mail/backups - Lot 3 `{files: [...]}` (new directory), plus the
-/// pre-lot-3 `{backups: [...]}` shape the Mail page reads.
+/// GET /mail/backups - Batch 3 `{files: [...]}` (new directory), plus the
+/// pre-batch-3 `{backups: [...]}` shape the Mail page reads.
 async fn mailbox_backups() -> Result<Json<serde_json::Value>, ApiErr> {
     let files = mail_backup::list_backups(Path::new(mail_backup::MAIL_BACKUP_DIR));
     let backups = mail_backup::list_legacy_shape(&files);

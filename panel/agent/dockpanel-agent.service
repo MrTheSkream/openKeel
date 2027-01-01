@@ -1,5 +1,5 @@
 [Unit]
-Description=CyberHunter - Panel Agent
+Description=openKeel Agent
 # Both roles this binary is installed in are covered here, because there is only
 # one unit: the panel box (setup.sh/update.sh) and a fleet member
 # (install-agent.sh). `Wants=` is a WEAK dependency - naming a unit that is not

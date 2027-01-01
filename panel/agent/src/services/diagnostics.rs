@@ -905,7 +905,7 @@ pub async fn apply_fix(fix_id: &str) -> Result<String, String> {
                 Ok(format!("Tmp cleanup completed with warnings: {}", stderr.chars().take(200).collect::<String>()))
             }
         }
-        // Reclaim only what CyberHunter - Panel does NOT manage.
+        // Reclaim only what openKeel does NOT manage.
         //
         // This replaces `docker system prune -af --volumes`, which removed every
         // stopped container, every image not held by a RUNNING container, and

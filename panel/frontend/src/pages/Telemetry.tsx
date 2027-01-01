@@ -257,7 +257,7 @@ const CATEGORY_COLORS: Record<string, string> = {
 
 export default function Telemetry() {
   // Deep-linkable tab (see Monitoring.tsx for the pattern). The Dashboard's
-  // "CyberHunter - Panel vX is available → View Update" banner links here, and everything
+  // "openKeel vX is available → View Update" banner links here, and everything
   // it promises - version status, release notes, apply/rollback - lives on the
   // Updates tab, while this page opened on Events.
   const TELEMETRY_TABS = ["events", "updates", "config"] as const;
@@ -849,7 +849,7 @@ export default function Telemetry() {
             <svg className="w-5 h-5 text-rust-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
             <div>
               <span className="text-sm font-medium text-rust-300">
-                CyberHunter - Panel {availableTag} available
+                openKeel {availableTag} available
               </span>
               <span className="text-xs text-dark-400 ml-2">
                 (current: {vTag(currentVersion)})
@@ -1040,9 +1040,9 @@ export default function Telemetry() {
           {/* Feature 10 (C-2, C-4): updates come only from a release of the
               configured repository whose files match its checksums.txt. With
               an update.conf that exists but is invalid, nothing checks or
-              installs. The token is optional (conception 12, D2): no
+              installs. The token is optional: no
               update.conf means the default public release repository. There
-              is no release signature (conception 12, D6). */}
+              is no release signature. */}
           {updateState && !updatesConfigured && (
             <div className="bg-dark-800 border border-warn-500/30 rounded-lg p-4">
               <div className="flex items-center justify-between gap-4 mb-2">
@@ -1695,7 +1695,7 @@ export default function Telemetry() {
                 <li>Error messages and stack context (no file paths or user data)</li>
                 <li>Service health status (running/stopped)</li>
                 <li>System specs (OS, RAM, CPU count - no IP addresses or hostnames)</li>
-                <li>CyberHunter - Panel version</li>
+                <li>openKeel version</li>
               </ul>
               <p>All personal information (IPs, emails, domains, usernames, tokens) is <strong className="text-dark-100">automatically stripped</strong> before sending.</p>
               <p>Use the <strong className="text-dark-100">Preview Report</strong> button to see exactly what would be sent.</p>

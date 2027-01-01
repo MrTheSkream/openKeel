@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 #
-# CyberHunter - Panel Quick Installer
+# openKeel Quick Installer
 #
 # Usage (release mode, the default: no git, no token):
-#   curl -fsSLO https://github.com/MrTheSkream/cyberhunter-panel/releases/latest/download/install.sh
+#   curl -fsSLO https://github.com/MrTheSkream/openKeel/releases/latest/download/install.sh
 #   sudo bash install.sh
 #   sudo DOCKPANEL_VERSION=v3.0.0-rc.5 bash install.sh     # a given release
 #
 #   releases/latest never points at a pre-release: while only vX.Y.Z-rc.N
 #   releases exist, take install.sh from the tag itself:
-#   curl -fsSLO https://github.com/MrTheSkream/cyberhunter-panel/releases/download/v3.0.0-rc.5/install.sh
+#   curl -fsSLO https://github.com/MrTheSkream/openKeel/releases/download/v3.0.0-rc.5/install.sh
 #   sudo DOCKPANEL_VERSION=v3.0.0-rc.5 bash install.sh
 #
 # Modes:
@@ -17,14 +17,14 @@
 #                       repository over https, check the format of its
 #                       checksums.txt and the SHA-256 of every file against
 #                       it, then install it.
-#   CYBERHUNTER_RELEASE_DIR=<dir>, without CYBERHUNTER_REPO_URL:
+#   OPENKEEL_RELEASE_DIR=<dir>, without OPENKEEL_REPO_URL:
 #                       the same checks and the same install, on a release
 #                       downloaded by hand into <dir> (nothing is fetched). The
 #                       tag is DOCKPANEL_VERSION, else the name of <dir>.
-#   CYBERHUNTER_REPO_URL=<git clone URL>:
+#   OPENKEEL_REPO_URL=<git clone URL>:
 #                       clone that repository (git authentication is the
 #                       operator's business) and build from source (Rust,
-#                       ~3GB RAM). With CYBERHUNTER_RELEASE_DIR as well, the
+#                       ~3GB RAM). With OPENKEEL_RELEASE_DIR as well, the
 #                       binaries come from that directory instead, checked by
 #                       setup.sh against its checksums.txt.
 #
@@ -33,9 +33,9 @@
 #                              mode: default is the latest stable release; a
 #                              pre-release is only installed when named here.
 #                              Clone mode: the git ref (default main).
-#   CYBERHUNTER_RELEASE_REPO   release repository (default
-#                              MrTheSkream/cyberhunter-panel)
-#   CYBERHUNTER_RELEASE_BASE_URL
+#   OPENKEEL_RELEASE_REPO   release repository (default
+#                              MrTheSkream/openKeel)
+#   OPENKEEL_RELEASE_BASE_URL
 #                              where the release files are read from, instead of
 #                              https://github.com/<repo>/releases/download/<tag>.
 #                              https:// or file:// only. Used by
@@ -57,7 +57,7 @@ set -euo pipefail
 
 INSTALL_DIR="/opt/dockpanel"
 RELEASES_ROOT="/var/lib/dockpanel/releases"
-DEFAULT_RELEASE_REPO="MrTheSkream/cyberhunter-panel"
+DEFAULT_RELEASE_REPO="MrTheSkream/openKeel"
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -68,7 +68,7 @@ log() { echo -e "${GREEN}[+]${NC} $*"; }
 die() { echo -e "${RED}[x] $*${NC}" >&2; exit 1; }
 
 echo ""
-echo -e "${GREEN}${BOLD}CyberHunter - Panel Installer${NC}"
+echo -e "${GREEN}${BOLD}openKeel Installer${NC}"
 echo -e "  Free, self-hosted server management panel"
 echo ""
 
@@ -105,11 +105,11 @@ ensure_pkg() {
 }
 
 # ══════════════════════════════════════════════════════════════════════════
-# Clone mode (CYBERHUNTER_REPO_URL): unchanged behaviour.
+# Clone mode (OPENKEEL_REPO_URL): unchanged behaviour.
 # ══════════════════════════════════════════════════════════════════════════
-if [ -n "${CYBERHUNTER_REPO_URL:-}" ]; then
+if [ -n "${OPENKEEL_REPO_URL:-}" ]; then
     VERSION="${DOCKPANEL_VERSION:-main}"
-    REPO_URL="$CYBERHUNTER_REPO_URL"
+    REPO_URL="$OPENKEEL_REPO_URL"
 
     ensure_pkg git git || die "git could not be installed"
 
@@ -120,16 +120,16 @@ if [ -n "${CYBERHUNTER_REPO_URL:-}" ]; then
             die "Git update failed (local changes?). Run: cd $INSTALL_DIR && git stash && git pull"
         fi
     else
-        log "Downloading CyberHunter - Panel..."
+        log "Downloading openKeel..."
         rm -rf "$INSTALL_DIR"
         git clone --quiet --depth 1 -b "$VERSION" "$REPO_URL" "$INSTALL_DIR"
     fi
 
     # Pre-built binaries only from a release the operator downloaded by hand
     # (setup.sh verifies it); otherwise build the cloned tree.
-    if [ -n "${CYBERHUNTER_RELEASE_DIR:-}" ] && [ "${BUILD_FROM_SOURCE:-0}" != "1" ]; then
+    if [ -n "${OPENKEEL_RELEASE_DIR:-}" ] && [ "${BUILD_FROM_SOURCE:-0}" != "1" ]; then
         export INSTALL_FROM_RELEASE=1
-        export CYBERHUNTER_RELEASE_DIR
+        export OPENKEEL_RELEASE_DIR
     else
         export INSTALL_FROM_RELEASE=0
     fi
@@ -145,14 +145,14 @@ TAG_RE='^v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$'
 STABLE_RE='^v[0-9]+\.[0-9]+\.[0-9]+$'
 SUMS_LINE_RE='^[0-9a-f]{64}  [A-Za-z0-9._-]{1,128}$'
 
-RELEASE_REPO="${CYBERHUNTER_RELEASE_REPO:-$DEFAULT_RELEASE_REPO}"
+RELEASE_REPO="${OPENKEEL_RELEASE_REPO:-$DEFAULT_RELEASE_REPO}"
 if ! printf '%s' "$RELEASE_REPO" | grep -Eqx '[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+'; then
-    die "CYBERHUNTER_RELEASE_REPO must be <owner>/<name>, got '$RELEASE_REPO'"
+    die "OPENKEEL_RELEASE_REPO must be <owner>/<name>, got '$RELEASE_REPO'"
 fi
 
-LOCAL_DIR="${CYBERHUNTER_RELEASE_DIR:-}"
+LOCAL_DIR="${OPENKEEL_RELEASE_DIR:-}"
 if [ -n "$LOCAL_DIR" ]; then
-    [ -d "$LOCAL_DIR" ] || die "CYBERHUNTER_RELEASE_DIR is not a directory: $LOCAL_DIR"
+    [ -d "$LOCAL_DIR" ] || die "OPENKEEL_RELEASE_DIR is not a directory: $LOCAL_DIR"
     LOCAL_DIR="$(cd "$LOCAL_DIR" && pwd)"
 fi
 
@@ -212,19 +212,19 @@ case "$(uname -m)" in
     *) die "Unsupported architecture: $(uname -m)" ;;
 esac
 ASSETS=(
-    "cyberhunter-agent-linux-${ARCH}" "cyberhunter-api-linux-${ARCH}"
-    "cyberhunter-cli-linux-${ARCH}"   "cyberhunter-mcp-linux-${ARCH}"
-    cyberhunter-frontend.tar.gz       cyberhunter-source.tar.gz
+    "openkeel-agent-linux-${ARCH}" "openkeel-api-linux-${ARCH}"
+    "openkeel-cli-linux-${ARCH}"   "openkeel-mcp-linux-${ARCH}"
+    openkeel-frontend.tar.gz       openkeel-source.tar.gz
 )
 
 if [ -n "$LOCAL_DIR" ]; then
     BASE_URL="file://${LOCAL_DIR}"
     log "Installing release $TAG from $LOCAL_DIR"
 else
-    BASE_URL="${CYBERHUNTER_RELEASE_BASE_URL:-https://github.com/${RELEASE_REPO}/releases/download/${TAG}}"
+    BASE_URL="${OPENKEEL_RELEASE_BASE_URL:-https://github.com/${RELEASE_REPO}/releases/download/${TAG}}"
     case "$BASE_URL" in
         https://*|file:///*) ;;
-        *) die "CYBERHUNTER_RELEASE_BASE_URL must start with https:// or file:///" ;;
+        *) die "OPENKEEL_RELEASE_BASE_URL must start with https:// or file:///" ;;
     esac
     BASE_URL="${BASE_URL%/}"
     log "Installing release $TAG from $RELEASE_REPO"
@@ -232,7 +232,7 @@ fi
 
 if [ -d "$INSTALL_DIR/.git" ]; then
     die "$INSTALL_DIR is a git checkout (a source install). Update it with
-    CYBERHUNTER_REPO_URL, or move it away to install release $TAG."
+    OPENKEEL_REPO_URL, or move it away to install release $TAG."
 fi
 
 # ── 2. Staging, then the manifest ────────────────────────────────────────
@@ -292,15 +292,15 @@ check_archive() {
         die "$name holds files outside ${prefix}/ - refusing to install"
     fi
 }
-check_archive "$STAGE/cyberhunter-frontend.tar.gz"
-check_archive "$STAGE/cyberhunter-source.tar.gz" cyberhunter-source
+check_archive "$STAGE/openkeel-frontend.tar.gz"
+check_archive "$STAGE/openkeel-source.tar.gz" openkeel-source
 
 # ── 4. The verified release in the cache, its source in /opt/dockpanel ───
 mkdir "$STAGE/.extract"
-tar -xzf "$STAGE/cyberhunter-source.tar.gz" -C "$STAGE/.extract" --no-same-owner --no-same-permissions
-[ -f "$STAGE/.extract/cyberhunter-source/scripts/setup.sh" ] \
-    || die "cyberhunter-source.tar.gz has no scripts/setup.sh - refusing to install"
-mv "$STAGE/.extract/cyberhunter-source" "$STAGE/cyberhunter-source"
+tar -xzf "$STAGE/openkeel-source.tar.gz" -C "$STAGE/.extract" --no-same-owner --no-same-permissions
+[ -f "$STAGE/.extract/openkeel-source/scripts/setup.sh" ] \
+    || die "openkeel-source.tar.gz has no scripts/setup.sh - refusing to install"
+mv "$STAGE/.extract/openkeel-source" "$STAGE/openkeel-source"
 rmdir "$STAGE/.extract"
 
 RELEASE_DIR="$RELEASES_ROOT/$TAG"
@@ -310,7 +310,7 @@ rm -rf "$RELEASE_DIR"
 mv "$STAGE" "$RELEASE_DIR"
 trap - EXIT
 chmod 0700 "$RELEASE_DIR"
-SRC="$RELEASE_DIR/cyberhunter-source"
+SRC="$RELEASE_DIR/openkeel-source"
 
 mkdir -p "$INSTALL_DIR"
 for d in scripts panel; do
@@ -323,7 +323,7 @@ done
 log "Source of $TAG unpacked into $INSTALL_DIR"
 
 export INSTALL_FROM_RELEASE=1
-export CYBERHUNTER_RELEASE_DIR="$RELEASE_DIR"
+export OPENKEEL_RELEASE_DIR="$RELEASE_DIR"
 export DOCKPANEL_VERSION="$TAG"
 log "Running setup..."
 exec bash "$INSTALL_DIR/scripts/setup.sh"

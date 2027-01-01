@@ -1,4 +1,4 @@
-//! "Accès de récupération": a restricted Linux account an external NAS
+//! "Recovery access": a restricted Linux account an external NAS
 //! (Synology Active Backup for Business) uses to PULL backups over SSH with
 //! rsync, read-only, inside a bubblewrap jail.
 //!
@@ -63,7 +63,7 @@ pub const LEGACY_SHELL: &str = "/usr/local/bin/nas-pull-shell";
 pub const LEGACY_WRAPPER: &str = "/usr/local/sbin/nas-pull-rrsync";
 pub const LEGACY_FILES: [&str; 4] = [LEGACY_DROPIN, LEGACY_SUDOERS, LEGACY_SHELL, LEGACY_WRAPPER];
 
-const MARKER: &str = "# Managed by CyberHunter - Panel (Accès de récupération). Do not edit by hand.";
+const MARKER: &str = "# Managed by openKeel (recovery access). Do not edit by hand.";
 
 /// Accounts a recovery account may never be, existing on this box or not.
 const RESERVED_USERNAMES: &[&str] = &[
@@ -71,7 +71,7 @@ const RESERVED_USERNAMES: &[&str] = &[
     "proxy", "www-data", "backup", "list", "irc", "gnats", "nobody", "nogroup", "sshd",
     "messagebus", "syslog", "systemd-network", "systemd-resolve", "systemd-timesync", "_apt",
     "nginx", "apache", "apache2", "httpd", "postfix", "dovecot", "vmail", "mysql", "mariadb",
-    "postgres", "docker", "ftp", "sftp", "admin", "administrator", "dockpanel", "cyberhunter",
+    "postgres", "docker", "ftp", "sftp", "admin", "administrator", "dockpanel", "cyberhunter", "openkeel",
     "ubuntu", "debian", "operator", "sftp_sites",
 ];
 
@@ -132,12 +132,12 @@ pub fn validate_username(name: &str) -> Result<(), String> {
         && b[1..].iter().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, b'_' | b'-'));
     if !shape {
         return Err(format!(
-            "Nom de compte invalide « {} » : lettres minuscules, chiffres, « _ » et « - », 32 caractères au plus, commençant par une lettre ou « _ ».",
+            "Invalid account name '{}': lowercase letters, digits, '_' and '-', 32 characters at most, starting with a letter or '_'.",
             printable(name)
         ));
     }
     if RESERVED_USERNAMES.contains(&name) {
-        return Err(format!("Le nom de compte « {name} » est réservé au système."));
+        return Err(format!("The account name '{name}' is reserved for the system."));
     }
     Ok(())
 }
@@ -151,7 +151,7 @@ fn printable(s: &str) -> String {
 /// are zero. Returns the canonical spelling.
 pub fn parse_ip_or_cidr(raw: &str) -> Result<String, String> {
     let s = raw.trim();
-    let bad = || format!("Adresse IP ou réseau invalide : « {} ».", printable(s));
+    let bad = || format!("Invalid IP address or network: '{}'.", printable(s));
     if s.is_empty() {
         return Err(bad());
     }
@@ -183,7 +183,7 @@ pub fn parse_ip_or_cidr(raw: &str) -> Result<String, String> {
             };
             if net != ip {
                 return Err(format!(
-                    "« {} » n'est pas une adresse de réseau (attendu {net}/{p}).",
+                    "'{}' is not a network address (expected {net}/{p}).",
                     printable(s)
                 ));
             }
@@ -194,7 +194,7 @@ pub fn parse_ip_or_cidr(raw: &str) -> Result<String, String> {
 
 pub fn validate_ips(ips: &[String]) -> Result<Vec<String>, String> {
     if ips.len() > MAX_IPS {
-        return Err(format!("Au plus {MAX_IPS} adresses autorisées."));
+        return Err(format!("At most {MAX_IPS} allowed addresses."));
     }
     let mut out: Vec<String> = Vec::new();
     for raw in ips {
@@ -257,42 +257,42 @@ pub fn host_path_forbidden(canonical: &str) -> bool {
 /// Shape checks that need no filesystem (the agent then resolves each path).
 pub fn validate_paths_lexical(paths: &[PathSpec]) -> Result<(), String> {
     if paths.is_empty() {
-        return Err("Indiquez au moins un dossier à exposer.".into());
+        return Err("Enter at least one folder to expose.".into());
     }
     if paths.len() > MAX_PATHS {
-        return Err(format!("Au plus {MAX_PATHS} dossiers exposés."));
+        return Err(format!("At most {MAX_PATHS} exposed folders."));
     }
     let mut seen: Vec<&str> = Vec::new();
     for p in paths {
         if !valid_path_name(&p.name) {
             return Err(format!(
-                "Nom de dossier invalide « {} » : lettres minuscules, chiffres, « _ » et « - » (32 au plus).",
+                "Invalid folder name '{}': lowercase letters, digits, '_' and '-' (32 at most).",
                 printable(&p.name)
             ));
         }
         if matches!(p.name.as_str(), "usr" | "bin" | "sbin" | "lib" | "lib64" | "proc" | "dev" | "tmp") {
-            return Err(format!("Le nom « {} » est réservé dans l'environnement isolé.", p.name));
+            return Err(format!("The name '{}' is reserved in the sandbox.", p.name));
         }
         if seen.contains(&p.name.as_str()) {
-            return Err(format!("Le nom de dossier « {} » est utilisé deux fois.", p.name));
+            return Err(format!("The folder name '{}' is used twice.", p.name));
         }
         seen.push(&p.name);
         let hp = p.host_path.as_str();
         if !hp.starts_with('/') {
-            return Err(format!("Le chemin « {} » doit être absolu.", printable(hp)));
+            return Err(format!("The path '{}' must be absolute.", printable(hp)));
         }
         if hp.len() > 255 || !valid_path_chars(hp) {
             return Err(format!(
-                "Le chemin « {} » contient des caractères non autorisés (lettres, chiffres, . _ / @ + - uniquement).",
+                "The path '{}' contains characters that are not allowed (only letters, digits, . _ / @ + -).",
                 printable(hp)
             ));
         }
         if hp.split('/').any(|c| c == "..") {
-            return Err(format!("Le chemin « {} » ne doit pas contenir « .. ».", printable(hp)));
+            return Err(format!("The path '{}' must not contain '..'.", printable(hp)));
         }
         let trimmed = hp.trim_end_matches('/');
         if host_path_forbidden(if trimmed.is_empty() { "/" } else { trimmed }) {
-            return Err(format!("Le chemin « {} » ne peut pas être exposé (dossier système ou du panel).", printable(hp)));
+            return Err(format!("The path '{}' cannot be exposed (system or panel folder).", printable(hp)));
         }
     }
     Ok(())
@@ -329,12 +329,12 @@ pub fn fingerprint(blob: &[u8]) -> String {
 pub fn parse_public_key(raw: &str) -> Result<PublicKey, String> {
     use base64::Engine;
     let line = raw.trim();
-    let bad = |why: &str| format!("Clé SSH invalide ({why}).");
+    let bad = |why: &str| format!("Invalid SSH key ({why}).");
     if line.is_empty() {
-        return Err(bad("vide"));
+        return Err(bad("empty"));
     }
     if line.chars().any(|c| c.is_control()) {
-        return Err(bad("caractères de contrôle"));
+        return Err(bad("control characters"));
     }
     let mut parts = line.splitn(3, char::is_whitespace);
     let kind = parts.next().unwrap_or_default();
@@ -342,47 +342,47 @@ pub fn parse_public_key(raw: &str) -> Result<PublicKey, String> {
     let comment = parts.next().map(str::trim).unwrap_or_default();
     let allowed = ["ssh-ed25519", "ssh-rsa", "ecdsa-sha2-nistp256", "ecdsa-sha2-nistp384", "ecdsa-sha2-nistp521"];
     if !allowed.contains(&kind) {
-        return Err(bad("type non pris en charge : ssh-ed25519, ssh-rsa ou ecdsa uniquement, sans options"));
+        return Err(bad("unsupported type: only ssh-ed25519, ssh-rsa or ecdsa, without options"));
     }
     if b64.is_empty() || b64.len() > 4096 {
-        return Err(bad("contenu manquant"));
+        return Err(bad("missing content"));
     }
     let blob = base64::engine::general_purpose::STANDARD
         .decode(b64)
-        .map_err(|_| bad("base64 illisible"))?;
+        .map_err(|_| bad("unreadable base64"))?;
     let mut pos = 0;
-    let inner = read_ssh_string(&blob, &mut pos).ok_or_else(|| bad("structure"))?;
+    let inner = read_ssh_string(&blob, &mut pos).ok_or_else(|| bad("bad structure"))?;
     if inner != kind.as_bytes() {
-        return Err(bad("le type annoncé ne correspond pas au contenu"));
+        return Err(bad("the stated type does not match the content"));
     }
     match kind {
         "ssh-ed25519" => {
-            let pk = read_ssh_string(&blob, &mut pos).ok_or_else(|| bad("structure"))?;
+            let pk = read_ssh_string(&blob, &mut pos).ok_or_else(|| bad("bad structure"))?;
             if pk.len() != 32 || pos != blob.len() {
-                return Err(bad("structure ed25519"));
+                return Err(bad("bad ed25519 structure"));
             }
         }
         "ssh-rsa" => {
-            let _e = read_ssh_string(&blob, &mut pos).ok_or_else(|| bad("structure"))?;
-            let n = read_ssh_string(&blob, &mut pos).ok_or_else(|| bad("structure"))?;
+            let _e = read_ssh_string(&blob, &mut pos).ok_or_else(|| bad("bad structure"))?;
+            let n = read_ssh_string(&blob, &mut pos).ok_or_else(|| bad("bad structure"))?;
             let significant = n.iter().skip_while(|b| **b == 0).count();
             if pos != blob.len() {
-                return Err(bad("structure rsa"));
+                return Err(bad("bad rsa structure"));
             }
             if significant * 8 < 2048 {
-                return Err(bad("clé RSA trop courte, 2048 bits minimum"));
+                return Err(bad("RSA key too short, 2048 bits minimum"));
             }
         }
         _ => {
-            let curve = read_ssh_string(&blob, &mut pos).ok_or_else(|| bad("structure"))?;
-            let q = read_ssh_string(&blob, &mut pos).ok_or_else(|| bad("structure"))?;
+            let curve = read_ssh_string(&blob, &mut pos).ok_or_else(|| bad("bad structure"))?;
+            let q = read_ssh_string(&blob, &mut pos).ok_or_else(|| bad("bad structure"))?;
             if !kind.ends_with(std::str::from_utf8(&curve).unwrap_or("?")) || q.is_empty() || pos != blob.len() {
-                return Err(bad("structure ecdsa"));
+                return Err(bad("bad ecdsa structure"));
             }
         }
     }
     if comment.len() > 200 {
-        return Err(bad("commentaire trop long"));
+        return Err(bad("comment too long"));
     }
     Ok(PublicKey {
         kind: kind.to_string(),
@@ -394,7 +394,7 @@ pub fn parse_public_key(raw: &str) -> Result<PublicKey, String> {
 
 pub fn validate_keys(keys: &[String]) -> Result<Vec<PublicKey>, String> {
     if keys.len() > MAX_KEYS {
-        return Err(format!("Au plus {MAX_KEYS} clés SSH."));
+        return Err(format!("At most {MAX_KEYS} SSH keys."));
     }
     let mut out: Vec<PublicKey> = Vec::new();
     for k in keys {
@@ -519,8 +519,8 @@ CMD="${1:-}"
 CONF=@CONF@
 TAG=dockpanel-recovery
 log() { logger -t "$TAG" --id=$$ -- "$1"; }
-fail() { echo "accès de récupération : $1" >&2; exit 1; }
-refuse() { log "refusée ($1)"; fail "$2"; }
+fail() { echo "recovery access: $1" >&2; exit 1; }
+refuse() { log "refused ($1)"; fail "$2"; }
 forbidden() {
   [ "$1" = / ] && return 0
   for f in @FORBIDDEN_TREES@; do
@@ -535,9 +535,9 @@ forbidden() {
   case "/$1/" in */.ssh/*|*/.gnupg/*) return 0 ;; esac
   return 1
 }
-if [ ! -f "$CONF" ] || [ -L "$CONF" ]; then fail "configuration absente"; fi
+if [ ! -f "$CONF" ] || [ -L "$CONF" ]; then fail "configuration missing"; fi
 if [ "$(stat -c %u "$CONF")" != "@OWNER@" ] || [ -n "$(find "$CONF" -perm /022)" ]; then
-  fail "configuration non sûre"
+  fail "unsafe configuration"
 fi
 CHDIR=
 set --
@@ -546,34 +546,34 @@ while IFS= read -r line || [ -n "$line" ]; do
     ''|'#'*) ;;
     tag=*)
       TAG=${line#tag=}
-      case "$TAG" in ''|*[!a-z0-9_-]*) TAG=dockpanel-recovery; fail "configuration invalide" ;; esac ;;
+      case "$TAG" in ''|*[!a-z0-9_-]*) TAG=dockpanel-recovery; fail "invalid configuration" ;; esac ;;
     user=*) ;;
     bind=*)
       v=${line#bind=}
       name=${v%%:*}
       src=${v#*:}
-      case "$name" in ''|*[!a-z0-9_-]*) fail "configuration invalide" ;; esac
-      case "$src" in /*) ;; *) fail "configuration invalide" ;; esac
-      case "$src" in *[!A-Za-z0-9._/@+-]*) fail "configuration invalide" ;; esac
+      case "$name" in ''|*[!a-z0-9_-]*) fail "invalid configuration" ;; esac
+      case "$src" in /*) ;; *) fail "invalid configuration" ;; esac
+      case "$src" in *[!A-Za-z0-9._/@+-]*) fail "invalid configuration" ;; esac
       # Re-checked at every pull: a folder swapped for a symlink since the
       # panel validated it must not expose something else.
-      real=$(realpath -e -- "$src" 2>/dev/null) || refuse "dossier absent : $src" "dossier exposé indisponible"
-      [ "$real" = "$src" ] || refuse "dossier modifié : $src -> $real" "dossier exposé modifié"
-      [ -d "$real" ] || refuse "pas un dossier : $src" "dossier exposé indisponible"
-      if forbidden "$real"; then refuse "dossier interdit : $src" "dossier exposé interdit"; fi
+      real=$(realpath -e -- "$src" 2>/dev/null) || refuse "missing folder: $src" "exposed folder unavailable"
+      [ "$real" = "$src" ] || refuse "changed folder: $src -> $real" "exposed folder changed"
+      [ -d "$real" ] || refuse "not a folder: $src" "exposed folder unavailable"
+      if forbidden "$real"; then refuse "forbidden folder: $src" "exposed folder forbidden"; fi
       [ -n "$CHDIR" ] || CHDIR="/$name"
       set -- "$@" --ro-bind "$src" "/$name" ;;
-    *) fail "configuration invalide" ;;
+    *) fail "invalid configuration" ;;
   esac
 done < "$CONF"
-[ -n "$CHDIR" ] || fail "aucun dossier exposé"
-log "commande: $CMD"
+[ -n "$CHDIR" ] || fail "no exposed folder"
+log "command: $CMD"
 case "$CMD" in
   "rsync --server --sender "*) ;;
-  *) log "refusée"; echo "accès de récupération : seule la lecture rsync est autorisée" >&2; exit 1 ;;
+  *) log "refused"; echo "recovery access: only rsync reads are allowed" >&2; exit 1 ;;
 esac
 case "$CMD" in
-  *[\;\|\&\`\$\<\>\(\)\\\"\']*) log "refusée (caractères)"; echo "accès de récupération : commande refusée" >&2; exit 1 ;;
+  *[\;\|\&\`\$\<\>\(\)\\\"\']*) log "refused (characters)"; echo "recovery access: command refused" >&2; exit 1 ;;
 esac
 set -f
 # Allowlist of the visible shape: rsync --server --sender, ONE short-flag word,
@@ -583,17 +583,17 @@ for w in $CMD; do
   i=$((i+1))
   case $i in
     1|2|3) ;;
-    4) case "$w" in -*) ;; *) refuse "option $w" "option refusée" ;; esac
-       case "${w#-}" in ''|*[!A-Za-z.]*) refuse "option $w" "option refusée" ;; esac ;;
-    *) case "$w" in .|/*) ;; *) refuse "argument $w" "argument refusé" ;; esac ;;
+    4) case "$w" in -*) ;; *) refuse "option $w" "option refused" ;; esac
+       case "${w#-}" in ''|*[!A-Za-z.]*) refuse "option $w" "option refused" ;; esac ;;
+    *) case "$w" in .|/*) ;; *) refuse "argument $w" "argument refused" ;; esac ;;
   esac
   case "$w" in
     --remove-source-files*|--delete*|--log-file*|--write-batch*|--only-write-batch*|--rsync-path*|--files-from*|--temp-dir*|-T)
-      refuse "option $w" "option refusée" ;;
+      refuse "option $w" "option refused" ;;
   esac
 done
-[ "$i" -ge 4 ] || refuse "options manquantes" "commande refusée"
-log "lecture autorisée: $CMD"
+[ "$i" -ge 4 ] || refuse "missing options" "command refused"
+log "read allowed: $CMD"
 exec @BWRAP@ \
   --ro-bind /usr /usr \
   --symlink usr/bin /bin --symlink usr/sbin /sbin --symlink usr/lib /lib --symlink usr/lib64 /lib64 \
@@ -633,7 +633,7 @@ pub fn parse_legacy_wrapper(text: &str) -> Result<Vec<PathSpec>, String> {
     // hand-made wrapper is known to use: anything else (a read-write --bind,
     // --dev-bind, --cap-add, …) means the setup is not what we would adopt.
     let Some(start) = words.iter().position(|w| *w == "/usr/bin/bwrap" || *w == "bwrap") else {
-        return Err("Aucun appel à bwrap trouvé dans le script manuel.".into());
+        return Err("No bwrap call found in the hand-made script.".into());
     };
     let mut binds: Vec<PathSpec> = Vec::new();
     let mut chdir: Option<String> = None;
@@ -648,20 +648,20 @@ pub fn parse_legacy_wrapper(text: &str) -> Result<Vec<PathSpec>, String> {
             | "--unshare-all" | "--die-with-parent" | "--new-session" | "--clearenv" => 0,
             other => {
                 return Err(format!(
-                    "Option bwrap inattendue dans le script manuel : « {} » (seuls des montages en lecture seule sont adoptés).",
+                    "Unexpected bwrap option in the hand-made script: '{}' (only read-only mounts are adopted).",
                     printable(other)
                 ));
             }
         };
         if i + arity >= words.len() {
-            return Err("Appel à bwrap incomplet dans le script manuel.".into());
+            return Err("Incomplete bwrap call in the hand-made script.".into());
         }
         if w == "--ro-bind" {
             let (src, dst) = (words[i + 1], words[i + 2]);
             if dst != "/usr" {
                 let name = dst.strip_prefix('/').unwrap_or("");
                 if !valid_path_name(name) {
-                    return Err(format!("Montage inattendu dans le script manuel : {} -> {}", printable(src), printable(dst)));
+                    return Err(format!("Unexpected mount in the hand-made script: {} -> {}", printable(src), printable(dst)));
                 }
                 binds.push(PathSpec { name: name.to_string(), host_path: src.to_string() });
             }
@@ -672,7 +672,7 @@ pub fn parse_legacy_wrapper(text: &str) -> Result<Vec<PathSpec>, String> {
         i += 1 + arity;
     }
     if binds.is_empty() {
-        return Err("Aucun dossier exposé trouvé dans le script manuel.".into());
+        return Err("No exposed folder found in the hand-made script.".into());
     }
     if let Some(c) = chdir {
         if let Some(pos) = binds.iter().position(|b| b.name == c) {
@@ -780,10 +780,15 @@ pub fn parse_journal(json_lines: &str) -> Vec<JournalEvent> {
 }
 
 /// Prefix of the line the panel's wrapper logs once a command passed the filter.
-pub const ACCEPTED_PREFIX: &str = "lecture autorisée: ";
+pub const ACCEPTED_PREFIX: &str = "read allowed: ";
+/// The same line as written by a wrapper installed before the texts were
+/// translated to English. Such a wrapper stays in place until the next apply,
+/// and its lines stay in the journal, so this prefix must keep being accepted.
+pub const ACCEPTED_PREFIX_OLD: &str = "lecture autorisée: ";
 
 /// The newest ACCEPTED pull. The panel's wrapper marks one explicitly
-/// ([`ACCEPTED_PREFIX`]). The hand-made wrapper did not: for its lines, a
+/// ([`ACCEPTED_PREFIX`], or [`ACCEPTED_PREFIX_OLD`]). The hand-made wrapper did
+/// not: for its lines (always in French, like the script itself), a
 /// `commande: rsync --server --sender …` counts unless the next line within 5
 /// seconds (up to the next `commande:`) is a `refusée…`. A `commande:` line
 /// carrying a SYSLOG_PID comes from the panel's wrapper and is never counted
@@ -791,7 +796,8 @@ pub const ACCEPTED_PREFIX: &str = "lecture autorisée: ";
 pub fn last_pull(events_oldest_first: &[JournalEvent]) -> Option<LastPull> {
     let mut found: Option<LastPull> = None;
     for (i, e) in events_oldest_first.iter().enumerate() {
-        if let Some(cmd) = e.message.strip_prefix(ACCEPTED_PREFIX) {
+        let accepted = e.message.strip_prefix(ACCEPTED_PREFIX).or_else(|| e.message.strip_prefix(ACCEPTED_PREFIX_OLD));
+        if let Some(cmd) = accepted {
             found = Some(LastPull { at: e.at.clone(), command: cmd.to_string() });
             continue;
         }
@@ -863,11 +869,11 @@ fi
 if [ "$MODE" = apply ]; then
   chmod 0440 "$STAGE/sudoers"
   if ! out=$(visudo -cf "$STAGE/sudoers" 2>&1); then
-    echo "visudo a refusé le fichier sudoers : $out" >&2
+    echo "visudo refused the sudoers file: $out" >&2
     exit 10
   fi
 fi
-backup || { echo "sauvegarde des fichiers en place impossible" >&2; exit 20; }
+backup || { echo "could not back up the files in place" >&2; exit 20; }
 if [ "$MODE" = apply ]; then
   if ! { install -d -o root -g root -m 0755 @KEYSDIR@ \
       && install -d -o root -g root -m 0755 @CONFDIR@ \
@@ -878,7 +884,7 @@ if [ "$MODE" = apply ]; then
       && put sudoers @SUDOERS@ 0440 \
       && put dropin @DROPIN@ 0644; }; then
     restore
-    echo "installation des fichiers impossible" >&2
+    echo "could not install the files" >&2
     exit 21
   fi
   if [ "$LEGACY" = 1 ]; then
@@ -887,12 +893,12 @@ if [ "$MODE" = apply ]; then
 else
   rm -f @DROPIN@ @SUDOERS@ @SHELL@ @WRAPPER@ @CONF@ @KEYS@ @LDROPIN@ @LSUDOERS@ @LSHELL@ @LWRAPPER@
   if [ -f "$STAGE/dropin" ]; then
-    put dropin @DROPIN@ 0644 || { restore; echo "installation du bloc de refus impossible" >&2; exit 21; }
+    put dropin @DROPIN@ 0644 || { restore; echo "could not install the deny block" >&2; exit 21; }
   fi
 fi
 if ! out=$(sshd -t 2>&1); then
   restore
-  echo "sshd -t a refusé la configuration : $out" >&2
+  echo "sshd -t refused the configuration: $out" >&2
   exit 11
 fi
 eff=$(sshd -T -C "user=$RUSER,host=localhost,addr=127.0.0.1" 2>/dev/null)
@@ -900,7 +906,7 @@ bad=
 want() {
   v=$(echo "$eff" | awk -v k="$1" '$1 == k { $1 = ""; sub(/^ /, ""); print; exit }')
   [ "$v" = "$2" ] && return 0
-  bad="$1 = ${v:-absent}, attendu $2"
+  bad="$1 = ${v:-absent}, expected $2"
   return 1
 }
 if [ "$MODE" = apply ]; then
@@ -915,7 +921,7 @@ elif [ -f "$STAGE/dropin" ]; then
 fi
 if [ -n "$bad" ]; then
   restore
-  echo "la configuration effective de sshd pour $RUSER ne correspond pas à celle du panel ($bad) : un autre bloc Match ou réglage prend le pas" >&2
+  echo "the effective sshd configuration for $RUSER does not match the one from the panel ($bad): another Match block or setting takes precedence" >&2
   exit 12
 fi
 exit 0
@@ -1002,7 +1008,7 @@ pub fn legacy_state() -> Option<Legacy> {
     let (paths, parse_error) = match wrapper.as_deref().map(parse_legacy_wrapper) {
         Some(Ok(p)) => (p, None),
         Some(Err(e)) => (Vec::new(), Some(e)),
-        None => (Vec::new(), Some(format!("{LEGACY_WRAPPER} est absent."))),
+        None => (Vec::new(), Some(format!("{LEGACY_WRAPPER} is missing."))),
     };
     let tag = wrapper.as_deref().and_then(parse_legacy_tag);
     Some(Legacy { username, paths, tag, parse_error })
@@ -1038,7 +1044,7 @@ async fn journal(tag: &str, extra: &[&str]) -> Vec<JournalEvent> {
 /// noise cannot hide it, the newest explicit acceptance line.
 async fn journal_events(tag: &str) -> Vec<JournalEvent> {
     let mut events = journal(tag, &["-n", "2000"]).await;
-    let pattern = format!("^{ACCEPTED_PREFIX}");
+    let pattern = format!("^({ACCEPTED_PREFIX}|{ACCEPTED_PREFIX_OLD})");
     for e in journal(tag, &["-r", "-n", "1", "-g", &pattern]).await {
         if !events.iter().any(|x| x.micros == e.micros && x.message == e.message) {
             events.push(e);
@@ -1132,27 +1138,27 @@ async fn resolve_paths(paths: &[PathSpec]) -> Result<Vec<PathSpec>, RaError> {
     let text = String::from_utf8_lossy(&out.stdout).to_string();
     let lines: Vec<&str> = text.lines().collect();
     if lines.len() != paths.len() {
-        return Err(RaError::Failed("Résolution des chemins impossible.".into()));
+        return Err(RaError::Failed("Could not resolve the paths.".into()));
     }
     let mut resolved = Vec::new();
     for (p, l) in paths.iter().zip(lines) {
         let canon = match l.strip_prefix("DIR ") {
             Some(c) => c.to_string(),
             None if l == "NOTDIR" => {
-                return Err(RaError::Invalid(format!("« {} » n'est pas un dossier.", p.host_path)));
+                return Err(RaError::Invalid(format!("'{}' is not a folder.", p.host_path)));
             }
-            None => return Err(RaError::Invalid(format!("Le dossier « {} » n'existe pas.", p.host_path))),
+            None => return Err(RaError::Invalid(format!("The folder '{}' does not exist.", p.host_path))),
         };
         if !canon.starts_with('/') || !valid_path_chars(&canon) {
             return Err(RaError::Invalid(format!(
-                "« {} » mène à « {} », qui contient des caractères non autorisés.",
+                "'{}' leads to '{}', which contains characters that are not allowed.",
                 p.host_path,
                 printable(&canon)
             )));
         }
         if host_path_forbidden(&canon) {
             return Err(RaError::Invalid(format!(
-                "« {} » mène à « {canon} », qui ne peut pas être exposé (dossier système ou du panel).",
+                "'{}' leads to '{canon}', which cannot be exposed (system or panel folder).",
                 p.host_path
             )));
         }
@@ -1169,7 +1175,7 @@ async fn run_root(what: &str, program: &str, args: &[&str]) -> Result<(), String
     if out.status.success() {
         Ok(())
     } else {
-        Err(format!("{what} : {}", String::from_utf8_lossy(&out.stderr).trim()))
+        Err(format!("{what}: {}", String::from_utf8_lossy(&out.stderr).trim()))
     }
 }
 
@@ -1179,21 +1185,21 @@ async fn reload_sshd() -> Result<(), String> {
         .args(["try-reload-or-restart", unit])
         .output()
         .await
-        .map_err(|e| format!("systemctl n'a pas pu être lancé : {e}"))?;
+        .map_err(|e| format!("could not run systemctl: {e}"))?;
     if out.status.success() {
         Ok(())
     } else {
-        Err(format!("rechargement de sshd impossible : {}", String::from_utf8_lossy(&out.stderr).trim()))
+        Err(format!("could not reload sshd: {}", String::from_utf8_lossy(&out.stderr).trim()))
     }
 }
 
 /// A fresh stage directory under `/var/lib/dockpanel`, root-only.
 fn new_stage() -> Result<std::path::PathBuf, RaError> {
     use std::os::unix::fs::PermissionsExt;
-    std::fs::create_dir_all(STAGE_ROOT).map_err(|e| RaError::Failed(format!("{STAGE_ROOT} : {e}")))?;
+    std::fs::create_dir_all(STAGE_ROOT).map_err(|e| RaError::Failed(format!("{STAGE_ROOT}: {e}")))?;
     let _ = std::fs::set_permissions(STAGE_ROOT, std::fs::Permissions::from_mode(0o700));
     let dir = std::path::Path::new(STAGE_ROOT).join(format!("stage-{}", uuid::Uuid::new_v4().simple()));
-    std::fs::create_dir(&dir).map_err(|e| RaError::Failed(format!("{} : {e}", dir.display())))?;
+    std::fs::create_dir(&dir).map_err(|e| RaError::Failed(format!("{}: {e}", dir.display())))?;
     let _ = std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700));
     Ok(dir)
 }
@@ -1213,15 +1219,15 @@ async fn run_transaction(stage: &std::path::Path, mode: &str, legacy: bool, user
         .map_err(RaError::Failed)?;
     if !out.status.success() {
         let msg = String::from_utf8_lossy(&out.stderr).trim().to_string();
-        let msg = if msg.is_empty() { "échec de l'installation".to_string() } else { msg };
+        let msg = if msg.is_empty() { "installation failed".to_string() } else { msg };
         return Err(match out.status.code() {
             Some(10) | Some(11) | Some(12) => RaError::Rejected(format!(
-                "Configuration refusée, les fichiers précédents ont été restaurés : {msg}"
+                "Configuration refused, the previous files were restored: {msg}"
             )),
             Some(20) | Some(21) => RaError::Rejected(format!(
-                "Installation impossible, les fichiers précédents ont été restaurés : {msg}"
+                "Could not install, the previous files were restored: {msg}"
             )),
-            _ => RaError::Failed(format!("Échec de l'installation : {msg}")),
+            _ => RaError::Failed(format!("Installation failed: {msg}")),
         });
     }
     if let Err(e) = reload_sshd().await {
@@ -1230,13 +1236,13 @@ async fn run_transaction(stage: &std::path::Path, mode: &str, legacy: bool, user
             .output_with_timeout(std::time::Duration::from_secs(60))
             .await;
         let _ = reload_sshd().await;
-        return Err(RaError::Rejected(format!("{e} ; les fichiers précédents ont été restaurés.")));
+        return Err(RaError::Rejected(format!("{e}; the previous files were restored.")));
     }
     Ok(())
 }
 
 fn write_stage(stage: &std::path::Path, name: &str, content: &str) -> Result<(), RaError> {
-    std::fs::write(stage.join(name), content).map_err(|e| RaError::Failed(format!("préparation de {name} : {e}")))
+    std::fs::write(stage.join(name), content).map_err(|e| RaError::Failed(format!("preparing {name}: {e}")))
 }
 
 fn record_managed_user(user: &str) {
@@ -1250,7 +1256,7 @@ fn record_managed_user(user: &str) {
 
 async fn lock_password(user: &str) -> Result<(), String> {
     validate_username(user)?;
-    run_root("verrouillage du mot de passe", "usermod", &["-L", user]).await
+    run_root("locking the password", "usermod", &["-L", user]).await
 }
 
 /// Shells that refuse every login: the account gets one while disabled.
@@ -1317,7 +1323,7 @@ pub fn import_legacy_keys(text: &str) -> (Vec<String>, Vec<String>) {
             } else {
                 format!("{} {} {}", k.kind, k.blob_b64, k.comment)
             }),
-            Err(e) => notes.push(format!("Ligne {} de authorized_keys ignorée : {e}", n + 1)),
+            Err(e) => notes.push(format!("Line {} of authorized_keys skipped: {e}", n + 1)),
         }
     }
     (keys, notes)
@@ -1341,19 +1347,19 @@ pub async fn apply(req: ApplyRequest, adopt: bool) -> Result<serde_json::Value, 
     // What is being configured.
     let (username, paths) = if adopt {
         let Some(l) = legacy.as_ref() else {
-            return Err(RaError::Conflict("Aucune configuration manuelle à adopter sur ce serveur.".into()));
+            return Err(RaError::Conflict("No hand-made setup to adopt on this server.".into()));
         };
         if let Some(e) = &l.parse_error {
-            return Err(RaError::Conflict(format!("La configuration manuelle n'est pas adoptable : {e}")));
+            return Err(RaError::Conflict(format!("The hand-made setup cannot be adopted: {e}")));
         }
         let Some(u) = l.username.clone() else {
-            return Err(RaError::Conflict(format!("Aucun « Match User » trouvé dans {LEGACY_DROPIN}.")));
+            return Err(RaError::Conflict(format!("No 'Match User' found in {LEGACY_DROPIN}.")));
         };
         (u, l.paths.clone())
     } else {
         if legacy.is_some() {
             return Err(RaError::Conflict(
-                "Une configuration manuelle (nas-pull) est présente sur ce serveur : adoptez-la d'abord.".into(),
+                "A hand-made setup (nas-pull) is present on this server: adopt it first.".into(),
             ));
         }
         (req.username.trim().to_string(), req.paths.clone())
@@ -1372,11 +1378,11 @@ pub async fn apply(req: ApplyRequest, adopt: bool) -> Result<serde_json::Value, 
     if let Some(e) = &existing {
         if !ours {
             return Err(RaError::Invalid(format!(
-                "Le compte « {username} » existe déjà sur le serveur et n'est pas géré par le panel."
+                "The account '{username}' already exists on the server and is not managed by the panel."
             )));
         }
         if e.uid < 1000 || e.uid == 65534 {
-            return Err(RaError::Invalid(format!("« {username} » est un compte système.")));
+            return Err(RaError::Invalid(format!("'{username}' is a system account.")));
         }
     }
 
@@ -1419,9 +1425,9 @@ pub async fn apply(req: ApplyRequest, adopt: bool) -> Result<serde_json::Value, 
     match &existing {
         None => {
             run_root(
-                "création du compte",
+                "creating the account",
                 "useradd",
-                &["--create-home", "--shell", "/bin/sh", "--user-group", "--comment", "CyberHunter recovery access", &username],
+                &["--create-home", "--shell", "/bin/sh", "--user-group", "--comment", "openKeel recovery access", &username],
             )
             .await
             .map_err(RaError::Failed)?;
@@ -1431,7 +1437,7 @@ pub async fn apply(req: ApplyRequest, adopt: bool) -> Result<serde_json::Value, 
             // Disabled earlier: give back a real shell, ForceCommand needs one.
             let saved = read(SAVED_SHELL_FILE);
             let shell = shell_to_restore(saved.as_deref()).to_string();
-            run_root("rétablissement du shell", "usermod", &["--shell", &shell, &username])
+            run_root("restoring the shell", "usermod", &["--shell", &shell, &username])
                 .await
                 .map_err(RaError::Failed)?;
             shell_changed_from = Some(if e.shell.is_empty() { NOLOGIN.to_string() } else { e.shell.clone() });
@@ -1461,12 +1467,12 @@ pub async fn apply(req: ApplyRequest, adopt: bool) -> Result<serde_json::Value, 
 
     if let Err(e) = result {
         if created {
-            if let Err(u) = run_root("suppression du compte créé", "userdel", &["--remove", &username]).await {
+            if let Err(u) = run_root("removing the created account", "userdel", &["--remove", &username]).await {
                 tracing::warn!("recovery access: rollback of the new account {username} failed: {u}");
             }
         }
         if let Some(prev) = shell_changed_from {
-            let _ = run_root("retour du shell", "usermod", &["--shell", &prev, &username]).await;
+            let _ = run_root("putting the shell back", "usermod", &["--shell", &prev, &username]).await;
         }
         return Err(e);
     }
@@ -1476,7 +1482,7 @@ pub async fn apply(req: ApplyRequest, adopt: bool) -> Result<serde_json::Value, 
         if let Err(e) = lock_password(&old).await {
             tracing::warn!("recovery access: could not lock the previous account {old}: {e}");
         }
-        if let Err(e) = run_root("shell de l'ancien compte", "usermod", &["--shell", NOLOGIN, &old]).await {
+        if let Err(e) = run_root("shell of the previous account", "usermod", &["--shell", NOLOGIN, &old]).await {
             tracing::warn!("recovery access: could not set nologin on the previous account {old}: {e}");
         }
     }
@@ -1534,7 +1540,7 @@ pub async fn disable(username_hint: Option<&str>) -> Result<serde_json::Value, R
             if std::fs::create_dir_all(CONF_DIR).is_ok() {
                 let _ = std::fs::write(SAVED_SHELL_FILE, format!("{}\n", e.shell));
             }
-            run_root("shell nologin", "usermod", &["--shell", NOLOGIN, u]).await.map_err(RaError::Failed)?;
+            run_root("nologin shell", "usermod", &["--shell", NOLOGIN, u]).await.map_err(RaError::Failed)?;
         }
     }
     tracing::info!("recovery access disabled (user={})", user.as_deref().unwrap_or("-"));
@@ -1545,25 +1551,25 @@ pub async fn disable(username_hint: Option<&str>) -> Result<serde_json::Value, R
 async fn password_target(user: &str) -> Result<(), RaError> {
     validate_username(user).map_err(RaError::Invalid)?;
     if managed_user().as_deref() != Some(user) {
-        return Err(RaError::Conflict(format!("Le compte « {user} » n'est pas géré par le panel.")));
+        return Err(RaError::Conflict(format!("The account '{user}' is not managed by the panel.")));
     }
     match getent_passwd(user).await {
         Some(e) if e.uid >= 1000 && e.uid != 65534 => Ok(()),
-        Some(_) => Err(RaError::Invalid(format!("« {user} » est un compte système."))),
-        None => Err(RaError::Conflict(format!("Le compte « {user} » n'existe pas sur le serveur."))),
+        Some(_) => Err(RaError::Invalid(format!("'{user}' is a system account."))),
+        None => Err(RaError::Conflict(format!("The account '{user}' does not exist on the server."))),
     }
 }
 
 pub fn validate_password(pw: &str) -> Result<(), String> {
     let n = pw.chars().count();
     if n < 12 {
-        return Err("Le mot de passe doit contenir au moins 12 caractères.".into());
+        return Err("The password must be at least 12 characters long.".into());
     }
     if n > 128 {
-        return Err("Le mot de passe doit contenir au plus 128 caractères.".into());
+        return Err("The password must be at most 128 characters long.".into());
     }
     if pw.chars().any(|c| c.is_control()) {
-        return Err("Le mot de passe ne doit pas contenir de caractères de contrôle.".into());
+        return Err("The password must not contain control characters.".into());
     }
     Ok(())
 }
@@ -1581,11 +1587,11 @@ pub fn hash_password(plaintext: &str) -> Result<String, RaError> {
         rand::rng().random()
     };
     let params = sha_crypt::Params::new(PASSWORD_ROUNDS)
-        .map_err(|_| RaError::Failed("Paramètres de chiffrement invalides.".into()))?;
+        .map_err(|_| RaError::Failed("Invalid hashing parameters.".into()))?;
     ShaCrypt::new(sha_crypt::Algorithm::Sha512Crypt, params)
         .hash_password_with_salt(plaintext.as_bytes(), &salt)
         .map(|h| h.as_str().to_string())
-        .map_err(|_| RaError::Failed("Le mot de passe n'a pas pu être chiffré.".into()))
+        .map_err(|_| RaError::Failed("The password could not be hashed.".into()))
 }
 
 /// Set the account's password: hashed in-process (SHA-512-crypt), the
@@ -1607,7 +1613,7 @@ pub async fn set_password(user: &str, plaintext: &str) -> Result<(), RaError> {
     };
     if write().is_err() {
         let _ = std::fs::remove_dir_all(&stage);
-        return Err(RaError::Failed("Le mot de passe n'a pas pu être préparé.".into()));
+        return Err(RaError::Failed("The password could not be prepared.".into()));
     }
     let path_s = path.to_string_lossy().to_string();
     let out = safe_command_unsandboxed("sh", &[])
@@ -1621,7 +1627,7 @@ pub async fn set_password(user: &str, plaintext: &str) -> Result<(), RaError> {
             Ok(())
         }
         Ok(o) => Err(RaError::Failed(format!(
-            "chpasswd a échoué : {}",
+            "chpasswd failed: {}",
             String::from_utf8_lossy(&o.stderr).trim()
         ))),
         Err(e) => Err(RaError::Failed(e)),
@@ -1836,12 +1842,22 @@ mod tests {
         let lp = last_pull(&ev).unwrap();
         assert_eq!(lp.command, "rsync --server --sender -slWogtpAXre.iLsfxC . /data/");
         assert!(lp.at.ends_with('Z'));
-        // The panel's wrapper: a `commande:` with a pid counts only through its
+        // The panel's wrapper (here one installed with the former French texts): a
+        // `commande:` with a pid counts only through its
         // explicit acceptance line.
         let unconfirmed = format!("{lines}\n{}", jl(t0 + 30_000_000, "commande: rsync --server --sender -se.LsfxC . /data/", Some("80")));
         assert_eq!(last_pull(&parse_journal(&unconfirmed)).unwrap().command, "rsync --server --sender -slWogtpAXre.iLsfxC . /data/");
         let more = format!("{unconfirmed}\n{}", jl(t0 + 30_000_100, "lecture autorisée: rsync --server --sender -se.LsfxC . /data/", Some("80")));
         assert_eq!(last_pull(&parse_journal(&more)).unwrap().command, "rsync --server --sender -se.LsfxC . /data/");
+        // The same with today's English texts, refusals included.
+        let english = format!(
+            "{more}\n{}\n{}\n{}\n{}",
+            jl(t0 + 40_000_000, "command: rsync --server --sender -s . /", Some("90")),
+            jl(t0 + 40_000_100, "read allowed: rsync --server --sender -s . /", Some("90")),
+            jl(t0 + 50_000_000, "command: rsync --server --sender --delete . /data/", Some("91")),
+            jl(t0 + 50_000_100, "refused (option --delete)", Some("91")),
+        );
+        assert_eq!(last_pull(&parse_journal(&english)).unwrap().command, "rsync --server --sender -s . /");
         assert!(last_pull(&[]).is_none());
     }
 

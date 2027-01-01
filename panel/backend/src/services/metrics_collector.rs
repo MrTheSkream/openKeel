@@ -6,7 +6,7 @@ use crate::services::agent::{AgentRegistry, FleetMember};
 ///
 /// # Why this iterates the fleet
 ///
-/// CyberHunter - Panel kept its per-host telemetry in two stores that were written by
+/// openKeel kept its per-host telemetry in two stores that were written by
 /// mutually exclusive halves of the fleet, and every consumer was therefore
 /// blind to one half:
 ///

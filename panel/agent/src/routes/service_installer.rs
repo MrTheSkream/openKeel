@@ -650,13 +650,13 @@ enum PdnsStorage<'a> {
 fn build_pdns_conf(storage: &PdnsStorage<'_>, api_key: &str, api_port: u16) -> String {
     let (title, backend) = match storage {
         PdnsStorage::Sqlite => (
-            "# CyberHunter - Panel PowerDNS configuration (SQLite backend)",
+            "# openKeel PowerDNS configuration (SQLite backend)",
             "launch=gsqlite3\n\
              gsqlite3-database=/var/lib/powerdns/pdns.sqlite3\n"
                 .to_string(),
         ),
         PdnsStorage::Pgsql { password } => (
-            "# CyberHunter - Panel PowerDNS configuration",
+            "# openKeel PowerDNS configuration",
             format!(
                 "launch=gpgsql\n\
                  gpgsql-host=127.0.0.1\n\
@@ -1608,7 +1608,7 @@ async fn install_waf() -> Result<Json<serde_json::Value>, ApiErr> {
     }
 
     // 4. Write base ModSecurity config
-    let modsec_conf = r#"# ModSecurity base config (managed by CyberHunter - Panel)
+    let modsec_conf = r#"# ModSecurity base config (managed by openKeel)
 SecRuleEngine DetectionOnly
 SecRequestBodyAccess On
 SecRequestBodyLimit 13107200

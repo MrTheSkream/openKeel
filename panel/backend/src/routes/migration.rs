@@ -67,8 +67,7 @@ impl ImportRequest {
     }
 }
 
-/// The web server an imported site is created with (B5 / D3 of
-/// `conception/04-apache-contrats.md`).
+/// The web server an imported site is created with.
 ///
 /// Read from the inventory the AGENT produced at analysis time and the panel
 /// stored, never from the import request: `ImportSiteItem` is client JSON, while

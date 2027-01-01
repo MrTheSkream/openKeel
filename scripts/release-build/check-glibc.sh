@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# CyberHunter - Panel - refuse a release binary that would not run on the
+# openKeel - refuse a release binary that would not run on the
 # oldest supported system (Ubuntu 22.04, glibc 2.35).
 #
 # Usage: check-glibc.sh <binary> [max=2.35]

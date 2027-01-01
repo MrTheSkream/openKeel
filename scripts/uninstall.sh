@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
-# CyberHunter - Panel Uninstaller
-# Removes CyberHunter - Panel completely from the server.
+# openKeel Uninstaller
+# Removes openKeel completely from the server.
 #
 set -euo pipefail
 
@@ -17,7 +17,7 @@ if [ "$EUID" -ne 0 ]; then
 fi
 
 echo ""
-echo -e "${YELLOW}${BOLD}CyberHunter - Panel Uninstaller${NC}"
+echo -e "${YELLOW}${BOLD}openKeel Uninstaller${NC}"
 echo ""
 echo "This will remove:"
 echo "  - Agent and API binaries and systemd services"
@@ -82,8 +82,8 @@ echo -e "${GREEN}[+]${NC} Removing nginx config..."
 rm -f /etc/nginx/sites-enabled/dockpanel-panel.conf
 rm -f /etc/nginx/conf.d/dockpanel-panel.conf
 rm -f /etc/nginx/conf.d/dockpanel-default-vhost.conf
-# Les vhosts de sites restent en place : si l'un d'eux porte encore un ancien nom
-# de variable long, nginx a besoin de ce fichier, qui est alors conservé.
+# The site vhosts stay in place: if one of them still has a long former variable
+# name, nginx needs this file, which is then kept.
 VARHASH_CONF=/etc/nginx/conf.d/dockpanel-variables-hash.conf
 if [ -f "$VARHASH_CONF" ]; then
     mv -f "$VARHASH_CONF" "$VARHASH_CONF.old"
@@ -117,7 +117,7 @@ rm -f /etc/tmpfiles.d/dockpanel.conf
 rm -f /etc/needrestart/conf.d/99-dockpanel.conf
 rm -f /etc/apt/apt.conf.d/99-dockpanel-lock-wait.conf
 
-# Remove CyberHunter - Panel crontab entries
+# Remove openKeel crontab entries
 (crontab -l 2>/dev/null | grep -v "dockpanel" | crontab -) 2>/dev/null || true
 
 # Remove source (if installed to /opt/dockpanel by install.sh)
@@ -127,6 +127,6 @@ if [ -d /opt/dockpanel ]; then
 fi
 
 echo ""
-echo -e "${GREEN}${BOLD}CyberHunter - Panel removed.${NC}"
+echo -e "${GREEN}${BOLD}openKeel removed.${NC}"
 echo -e "Note: Docker, Nginx, and Node.js were NOT uninstalled (they may be used by other services)."
 echo ""

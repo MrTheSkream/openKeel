@@ -1,4 +1,4 @@
-//! Restore from an off-site disaster recovery snapshot (lot 2, steps 2.5, 2.6).
+//! Restore from an off-site disaster recovery snapshot (batch 2, steps 2.5, 2.6).
 //!
 //! Every route is admin-only.
 //!

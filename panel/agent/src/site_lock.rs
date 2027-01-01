@@ -65,27 +65,27 @@ pub async fn lock_site(key: &str) -> OwnedMutexGuard<()> {
     entry(key).lock_owned().await
 }
 
-/// Un verrou de site qui sait quelle clé il tient.
+/// A site lock that knows which key it holds.
 ///
-/// Sert de preuve à une fonction qui DOIT s'exécuter sous le verrou d'un
-/// domaine sans le prendre elle-même (le verrou n'est pas réentrant) :
-/// `services::ssl::enable_ssl_for_site` le reçoit en paramètre, ce qui permet
-/// à l'appelant de couvrir toute la commande ACME ET l'écriture du vhost d'un
-/// seul tenant, au lieu de deux sections critiques séparées entre lesquelles
-/// une autre émission pouvait s'intercaler.
+/// Serves as proof for a function that MUST run under a domain's lock without
+/// taking it itself (the lock is not reentrant):
+/// `services::ssl::enable_ssl_for_site` receives it as a parameter, which lets
+/// the caller cover the whole ACME order AND the vhost write in one go, instead
+/// of two separate critical sections between which another issuance could slip
+/// in.
 pub struct SiteGuard {
     key: String,
     _guard: OwnedMutexGuard<()>,
 }
 
 impl SiteGuard {
-    /// La clé tenue, pour qu'un appelé vérifie qu'on lui a passé le bon verrou.
+    /// The key held, so a callee can check that it was handed the right lock.
     pub fn key(&self) -> &str {
         &self.key
     }
 }
 
-/// [`lock_site`], en gardant la clé avec le verrou (voir [`SiteGuard`]).
+/// [`lock_site`], keeping the key with the lock (see [`SiteGuard`]).
 pub async fn hold_site(key: &str) -> SiteGuard {
     SiteGuard { key: key.to_string(), _guard: lock_site(key).await }
 }
@@ -158,20 +158,20 @@ mod tests {
     async fn hold_site_names_its_key_and_excludes_lock_site() {
         let held = hold_site("held.example").await;
         assert_eq!(held.key(), "held.example");
-        // Même registre que lock_site : tant que `held` vit, la même clé attend.
+        // Same registry as lock_site: as long as `held` lives, the same key waits.
         let blocked = tokio::time::timeout(
             std::time::Duration::from_millis(100),
             lock_site("held.example"),
         )
         .await;
-        assert!(blocked.is_err(), "hold_site ne verrouille pas le même registre que lock_site");
+        assert!(blocked.is_err(), "hold_site does not lock the same registry as lock_site");
         drop(held);
         let freed = tokio::time::timeout(
             std::time::Duration::from_secs(2),
             lock_site("held.example"),
         )
         .await;
-        assert!(freed.is_ok(), "le verrou n'est pas rendu quand le SiteGuard est lâché");
+        assert!(freed.is_ok(), "the lock is not released when the SiteGuard is dropped");
     }
 
     #[tokio::test]

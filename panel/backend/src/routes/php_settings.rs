@@ -1,5 +1,4 @@
-//! Per-site PHP settings - `conception/02-php-contrats.md` (A1 for the payload
-//! sent to the agent, B1–B4 for the API).
+//! Per-site PHP settings: the payload sent to the agent, and the API.
 //!
 //! Storage: `sites.php_settings` (JSONB, overrides only:
 //! `{ "values": {...}, "pool": {...}, "extra": [[k, v], ...] }`),

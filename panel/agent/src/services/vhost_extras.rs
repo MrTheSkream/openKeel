@@ -180,19 +180,19 @@ pub const STRICT_FORWARDED_FOR: &str = "$remote_addr";
 /// Historical value: the client's own header, extended.
 pub const APPENDED_FORWARDED_FOR: &str = "$proxy_add_x_forwarded_for";
 
-/// Fichier de conf.d où `setup.sh` et `update.sh` relèvent la taille des cases
-/// de la table des variables d'nginx. Sur la famille RHEL, conf.d est aussi le
-/// répertoire des sites : les scanners le sautent comme le vhost par défaut.
+/// The conf.d file where `setup.sh` and `update.sh` raise the bucket size of
+/// nginx's variables table. On the RHEL family, conf.d is also the sites
+/// directory: the scanners skip this file like the default vhost.
 pub const VARIABLES_HASH_FILE: &str = "dockpanel-variables-hash.conf";
 
-/// Nom de la variable Permissions-Policy propre à un site.
+/// Name of a site's own Permissions-Policy variable.
 ///
-/// Longueur fixe : `ch_sec_pp_` puis 16 caractères hexadécimaux de l'empreinte
-/// sha256 du domaine. L'ancien nom recopiait le domaine (points et tirets en
-/// `_`) : au-delà d'environ 36 caractères de domaine, il ne tenait plus dans
-/// une case de 64 octets (`variables_hash_bucket_size` par défaut) et nginx -t
-/// refusait le vhost. Le nom est stable pour un même domaine ; un vhost écrit
-/// avec l'ancien nom reste valide jusqu'à sa reconstruction.
+/// Fixed length: `ch_sec_pp_` then 16 hexadecimal characters of the domain's
+/// sha256 digest. The former name copied the domain (dots and dashes as `_`):
+/// beyond about 36 characters of domain, it no longer fitted in a 64-byte bucket
+/// (the default `variables_hash_bucket_size`) and nginx -t refused the vhost.
+/// The name is stable for a given domain; a vhost written with the former name
+/// stays valid until it is rebuilt.
 pub fn permissions_variable(domain: &str) -> String {
     use sha2::Digest;
     let digest = hex::encode(sha2::Sha256::digest(domain.as_bytes()));
@@ -316,7 +316,7 @@ mod tests {
 
     #[test]
     fn the_permissions_variable_has_a_fixed_length() {
-        // Vecteur connu : printf %s my-app.example.com | sha256sum
+        // Known vector: printf %s my-app.example.com | sha256sum
         assert_eq!(permissions_variable("my-app.example.com"), "ch_sec_pp_88f5d42492853ffe");
         let long = format!("{}.com", ["a".repeat(63), "b".repeat(63), "c".repeat(63), "d".repeat(57)].join("."));
         assert_eq!(long.len(), 253);
@@ -330,7 +330,7 @@ mod tests {
 
     #[test]
     fn two_domains_never_share_a_permissions_variable() {
-        // L'ancien nom les confondait : ch_sec_pp_a_b_com.
+        // The former name mixed them up: ch_sec_pp_a_b_com.
         assert_ne!(permissions_variable("a-b.com"), permissions_variable("a.b.com"));
         assert_ne!(permissions_variable("example.com"), permissions_variable("www.example.com"));
         let d = "long-demo-site.apps.example-host.test";

@@ -1,9 +1,6 @@
 //! User terminal (09): a shell as a non-root Linux user, attached to a
 //! persistent tmux session where `claude` runs.
 //!
-//! Design: `conception/09-terminal-utilisateur.md`; contract: sections A-1 to
-//! A-8 of `conception/09-terminal-utilisateur-contrats.md`.
-//!
 //! # Why the shell is started through `systemd-run`
 //!
 //! The agent runs sandboxed (`ProtectHome=yes`, `ProtectSystem=strict`,
@@ -99,7 +96,7 @@ pub const MAX_AUTOSTART_CHARS: usize = 200;
 
 // ── Host files (A-6). setup.sh writes the same bytes; a test compares. ──
 
-pub const TMUX_CONF: &str = r#"# CyberHunter Panel user terminal. Managed file: the agent rewrites it.
+pub const TMUX_CONF: &str = r#"# openKeel user terminal. Managed file: the agent rewrites it.
 set -g default-terminal "tmux-256color"
 set -as terminal-features ",xterm-256color:RGB:clipboard:usstyle"
 set -g set-clipboard on
@@ -118,9 +115,9 @@ unbind -n M-MouseDown3StatusLeft
 source-file -q ~/.tmux.conf
 "#;
 
-pub const TMUX_UNIT: &str = r#"# CyberHunter Panel user terminal. Managed file: the agent rewrites it.
+pub const TMUX_UNIT: &str = r#"# openKeel user terminal. Managed file: the agent rewrites it.
 [Unit]
-Description=CyberHunter Panel persistent tmux session
+Description=openKeel persistent tmux session
 
 [Service]
 Type=forking
@@ -134,14 +131,14 @@ WantedBy=default.target
 "#;
 
 pub const UTERM_ATTACH: &str = r#"#!/bin/sh
-# CyberHunter Panel user terminal: attach this connection to the persistent
+# openKeel user terminal: attach this connection to the persistent
 # tmux session. Managed file: the agent rewrites it.
 systemctl --user start dockpanel-tmux.service || echo "dockpanel: could not start the tmux session" >&2
 exec tmux -S "$XDG_RUNTIME_DIR/dockpanel-tmux.sock" attach -t claude
 "#;
 
 pub const UTERM_AUTOSTART: &str = r#"#!/bin/sh
-# CyberHunter Panel user terminal: type the configured start command into the
+# openKeel user terminal: type the configured start command into the
 # new tmux session. Managed file: the agent rewrites it.
 f="/opt/dockpanel-uterm/autostart/${USER}.autostart"
 [ -r "$f" ] || exit 0

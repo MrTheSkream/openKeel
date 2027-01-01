@@ -113,7 +113,7 @@ pub fn configure(
     };
 
     let config = format!(
-        r#"# CyberHunter - Panel SMTP configuration - managed automatically
+        r#"# openKeel SMTP configuration - managed automatically
 defaults
 auth           on
 tls            {tls}
@@ -246,14 +246,14 @@ pub async fn send_test(to: &str, from: &str, from_name: &str) -> Result<String, 
             return Err(format!("{label} must not contain newlines or null bytes"));
         }
     }
-    let subject = "CyberHunter - Panel SMTP Test";
+    let subject = "openKeel SMTP Test";
     let body = format!(
         "From: {from_name} <{from}>\r\n\
          To: {to}\r\n\
          Subject: {subject}\r\n\
          Content-Type: text/plain; charset=utf-8\r\n\
          \r\n\
-         This is a test email from CyberHunter - Panel.\r\n\
+         This is a test email from openKeel.\r\n\
          If you received this, your SMTP configuration is working correctly.\r\n"
     );
 

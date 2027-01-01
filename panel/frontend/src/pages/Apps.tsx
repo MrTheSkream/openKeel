@@ -1853,7 +1853,7 @@ volumes:
                             </button>
                           );
                         })()}
-                        {/* CVE scanner (conception 13): beside the image scan
+                        {/* CVE scanner: beside the image scan
                             badge above, which keeps opening its own drawer. The
                             same image on two servers is two targets. */}
                         {app.image && (

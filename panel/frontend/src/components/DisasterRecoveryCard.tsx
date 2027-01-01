@@ -439,7 +439,7 @@ function shortFingerprint(fp: string, n = 16): string {
 /** First 8 characters of the fingerprint, without any "algo:" prefix. */
 function keyFileName(fp: string): string {
   const bare = fp.replace(/^[^:]*:/, "").replace(/[^A-Za-z0-9]/g, "");
-  return `cyberhunter-recovery-key-${bare.slice(0, 8)}.txt`;
+  return `openkeel-recovery-key-${bare.slice(0, 8)}.txt`;
 }
 
 export default function DisasterRecoveryCard() {

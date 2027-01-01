@@ -178,7 +178,7 @@ pub struct IncidentListParams {
 impl DockPanelMcp {
     // ── Sites & apps ────────────────────────────────────────────────────
 
-    #[tool(description = "List every site hosted on this CyberHunter - Panel instance (domain, runtime, status).")]
+    #[tool(description = "List every site hosted on this openKeel instance (domain, runtime, status).")]
     async fn list_sites(&self) -> Result<String, String> {
         get_json("/api/sites").await
     }
@@ -253,7 +253,7 @@ impl DockPanelMcp {
 
     // ── Servers & fleet ─────────────────────────────────────────────────
 
-    #[tool(description = "List every server registered to this CyberHunter - Panel fleet (hostname, region, agent status).")]
+    #[tool(description = "List every server registered to this openKeel fleet (hostname, region, agent status).")]
     async fn list_servers(&self) -> Result<String, String> {
         get_json("/api/servers").await
     }
@@ -487,7 +487,7 @@ impl ServerHandler for DockPanelMcp {
         ServerInfo::new(ServerCapabilities::builder().enable_tools().build())
             .with_server_info(Implementation::new("dockpanel-mcp", env!("CARGO_PKG_VERSION")))
             .with_instructions(
-                "Read-only introspection tools for a CyberHunter - Panel-managed server fleet. Every call \
+                "Read-only introspection tools for a openKeel-managed server fleet. Every call \
                  is attributed in the panel's own audit log to the API key configured for this \
                  MCP server. v1 has no mutating or destructive tools - everything here only \
                  reads state.",

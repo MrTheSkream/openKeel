@@ -134,7 +134,7 @@ async fn system_info() -> Json<SystemInfo> {
         .map(|f| f as u64)
         .unwrap_or(0);
 
-    // Service status for key CyberHunter - Panel services
+    // Service status for key openKeel services
     let service_names = [
         "dockpanel-agent",
         "dockpanel-api",

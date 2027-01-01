@@ -533,7 +533,7 @@ async fn main() {
     let (s_db, s_agents) = (state.db.clone(), state.agents.clone());
     spawn_supervised("telemetry_collector", &shutdown_tx, move |rx| services::telemetry_collector::run(s_db.clone(), s_agents.clone(), rx));
 
-    // Off-site disaster recovery snapshots of THIS panel (lot 2): local by intent,
+    // Off-site disaster recovery snapshots of THIS panel (batch 2): local by intent,
     // the snapshot is of the panel host and the upload goes through its agent.
     let (s_db, s_agents) = (state.db.clone(), state.agents.clone());
     spawn_supervised("dr_snapshot", &shutdown_tx, move |rx| services::dr_snapshot::run(s_db.clone(), s_agents.clone(), rx));
@@ -681,7 +681,7 @@ async fn main() {
         .expect("Failed to bind TCP listener");
 
     tracing::info!(
-        "CyberHunter - Panel API v{} listening on {listen_addr}",
+        "openKeel API v{} listening on {listen_addr}",
         env!("CARGO_PKG_VERSION")
     );
 
@@ -706,7 +706,7 @@ async fn main() {
     shutdown_db.close().await;
     tracing::info!("Database connection pool closed");
 
-    tracing::info!("CyberHunter - Panel API shut down gracefully");
+    tracing::info!("openKeel API shut down gracefully");
 }
 
 /// "Login as user" attribution: when the request's session JWT carries

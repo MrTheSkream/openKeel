@@ -1,4 +1,4 @@
-//! CVE scanner routes (conception 13, lot 1). Long work answers `{job_id}` at
+//! CVE scanner routes. Long work answers `{job_id}` at
 //! once and is polled through `GET /jobs/{job_id}`; the result is the job's
 //! `report`.
 //!

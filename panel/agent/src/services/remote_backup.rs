@@ -445,7 +445,7 @@ fn command_detail(output: &std::process::Output) -> String {
 /// `/tmp`, so it appears neither in a process listing (argv) nor in the child's
 /// `/proc/<pid>/environ`. It used to be `sshpass -e` with `SSHPASS` in the
 /// environment, which kept it out of argv but left it readable in environ for the
-/// whole transfer - and the off-site snapshot recette greps exactly that. The
+/// whole transfer - and the off-site snapshot acceptance test greps exactly that. The
 /// file is removed when this function returns, on every path.
 /// A key beats a password when both are supplied.
 async fn run_sftp(
