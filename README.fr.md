@@ -21,13 +21,14 @@ openKeel transforme un simple serveur Linux en hébergement complet : sites web,
 ## Pourquoi openKeel
 
 - **Sites et conteneurs côte à côte.** La plupart des panneaux font soit de l'hébergement classique, soit du Docker. Celui-ci fait les deux, avec les mêmes certificats et les mêmes sauvegardes.
-- **Pensé pour quitter un autre panneau.** Il importe un compte HestiaCP, boîtes mail et mots de passe compris, et garde ce dont l'hébergement classique dépend : `.htaccess`, FTP, réglages PHP par domaine, une IP par site.
+- **Pensé pour quitter un autre panneau.** Il importe un compte HestiaCP, boîtes mail et mots de passe compris, et garde ce dont l'hébergement classique dépend : `.htaccess`, FTP, réglages PHP par domaine.
+- **Plusieurs IP sur un même serveur.** Ajoutez des adresses depuis le panneau et donnez la sienne à chaque site. Ses mails partent aussi de cette adresse, sous le nom qui correspond : la réputation d'un site ne pèse pas sur celle des autres.
 - **Des sauvegardes fiables.** Chiffrées, envoyées ailleurs, et restaurées pour de vrai à intervalles réguliers pour prouver qu'elles marchent.
 - **Léger.** Quatre binaires Rust, environ 65 Mo de mémoire pour le panneau.
 
 ## Fonctions
 
-- **Hébergement** : sites statiques, PHP 8.1 à 8.5, Node.js, Python ou proxy, Apache avec `.htaccess`, FTPS, quotas, statistiques web, MySQL, MariaDB et PostgreSQL, WordPress
+- **Hébergement** : plusieurs IP par serveur, une par site si vous le voulez, sites statiques, PHP 8.1 à 8.5, Node.js, Python ou proxy, Apache avec `.htaccess`, FTPS, quotas, statistiques web, MySQL, MariaDB et PostgreSQL, WordPress
 - **Applications** : 147 applications Docker prêtes à déployer, Compose, déploiement depuis Git sans coupure, bases et Redis liés en privé
 - **Mail et DNS** : serveur mail complet avec webmail et antispam, Cloudflare ou PowerDNS, relais d'envoi
 - **Sauvegardes** : sites, bases, données d'applications, mails et DNS vers S3, SFTP, Backblaze B2 ou Google Cloud, et reconstruction d'un serveur à partir d'une archive
@@ -56,6 +57,6 @@ Vous venez de CyberHunter - Panel, l'ancien nom ? Mettez à jour comme d'habitud
 
 ## Origine et licence
 
-openKeel est un fork de [DockPanel](https://github.com/ovexro/dockpanel), version 2.242.1, dont vient une grande partie de ses fonctions. C'est un projet séparé, sans lien avec DockPanel. La commande `dockpanel`, les services et les dossiers gardent leur nom pour que les serveurs existants continuent de marcher.
+openKeel est un fork de [DockPanel](https://github.com/ovexro/dockpanel), version 2.242.1, dont vient une grande partie de ses fonctions. Plusieurs IP par serveur, Apache avec `.htaccess`, l'import HestiaCP et d'autres ont été ajoutés depuis : voir [ce qu'openKeel ajoute](FEATURES.md#added-by-openkeel). C'est un projet séparé, sans lien avec DockPanel. La commande `dockpanel`, les services et les dossiers gardent leur nom pour que les serveurs existants continuent de marcher.
 
 Logiciel libre sous licence [GNU AGPL v3](LICENSE), comme DockPanel. Le code source de chaque version y est joint.

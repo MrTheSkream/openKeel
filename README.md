@@ -23,13 +23,15 @@ openKeel turns a plain Linux server into a place to host things: websites, Docke
 ## Why openKeel
 
 - **Sites and containers side by side.** Most panels do classic hosting or Docker. This one does both, on the same server, with the same certificates and backups.
-- **Made to leave another panel.** It imports a HestiaCP account, mailboxes and passwords included, and keeps what shared hosting relies on: `.htaccess`, FTP, PHP settings per domain, one IP per site.
+- **Made to leave another panel.** It imports a HestiaCP account, mailboxes and passwords included, and keeps what shared hosting relies on: `.htaccess`, FTP, PHP settings per domain.
+- **Several IPs on one server.** Add addresses from the panel and give each site its own. Its mail leaves from that address too, under the matching name, so one site's reputation does not weigh on the others.
 - **Backups you can trust.** They are encrypted, sent elsewhere, restored for real on a schedule to prove that they work, and the panel can rebuild itself from one.
 - **Light.** Four Rust binaries, about 65 MB of memory for the panel itself.
 
 ## Features
 
 ### Hosting
+- Several IP addresses per server, one per site if you want, for its web traffic and its mail
 - Static, PHP 8.1 to 8.5, Node.js and Python sites, or a reverse proxy to your own app, each with its certificate and HTTP/2
 - Apache with `.htaccess` for the sites that need it, PHP limits per domain, FTPS accounts, disk quotas, web statistics
 - MySQL, MariaDB and PostgreSQL with a browser for tables and queries
@@ -120,6 +122,6 @@ The API answers the browser and keeps the data; the agent does the work on the s
 
 ## Origin and licence
 
-openKeel is a fork of [DockPanel](https://github.com/ovexro/dockpanel), version 2.242.1, and much of what it does comes from there. It is a separate project, not affiliated with DockPanel. The `dockpanel` command, services and folders keep their name so that existing servers keep working.
+openKeel is a fork of [DockPanel](https://github.com/ovexro/dockpanel), version 2.242.1, and much of what it does comes from there. Several IPs per server, Apache with `.htaccess`, the HestiaCP import and more were added since: see [what openKeel adds](FEATURES.md#added-by-openkeel). It is a separate project, not affiliated with DockPanel. The `dockpanel` command, services and folders keep their name so that existing servers keep working.
 
 Free software under the [GNU AGPL v3](LICENSE), like DockPanel. The source of each release is attached to it. If you offer a modified version to others over a network, the licence asks you to share its source with them too.
