@@ -16,7 +16,9 @@ openKeel transforme un simple serveur Linux en hébergement complet : sites web,
 > [!NOTE]
 > Les dernières versions sont des préversions. Elles tournent en production sur le serveur de l'auteur, mais gardez une sauvegarde en dehors du vôtre. L'interface et la documentation sont en anglais.
 
-<p align="center"><img src="assets/screenshots/dashboard.png" width="860" alt="Le tableau de bord : charge, mémoire, disque, sites et santé"></p>
+<p align="center"><a href="https://mrtheskream.github.io/openKeel/"><img src="assets/screenshots/dashboard.png" width="860" alt="Le tableau de bord : charge, mémoire, disque, sites et santé"></a></p>
+
+<p align="center"><a href="https://mrtheskream.github.io/openKeel/"><b>Essayer la démo</b></a> : toute l'interface, avec des données inventées. Elle tourne dans votre navigateur, sans compte.</p>
 
 ## Pourquoi openKeel
 

@@ -123,10 +123,6 @@ const System = lazyRetry(() => import("./pages/System"));
 const Telemetry = lazyRetry(() => import("./pages/Telemetry"));
 const UserTerminal = lazyRetry(() => import("./pages/UserTerminal"));
 
-// The "My session" menu row depends on this answer. Started before the first
-// render so it is usually back before the layout draws its menu.
-void refreshUserTerminalLink();
-
 // /terminal/me is a bookmarkable full-screen page. Without a session, the
 // providers below fire background requests whose 401 sends the browser to a
 // bare /login (api.ts), which would lose the way back. Checking first keeps
@@ -134,6 +130,14 @@ void refreshUserTerminalLink();
 const USER_TERMINAL_PATH = "/terminal/me";
 
 async function boot() {
+  // The online demo answers the API itself. Any other build drops this branch,
+  // and the folder with it.
+  if (import.meta.env.MODE === "demo") await import("./demo/server");
+
+  // The "My session" menu row depends on this answer. Started before the first
+  // render so it is usually back before the layout draws its menu.
+  void refreshUserTerminalLink();
+
   if (window.location.pathname === USER_TERMINAL_PATH) {
     try {
       const res = await fetch("/api/auth/me", { credentials: "same-origin" });
@@ -154,7 +158,7 @@ createRoot(document.getElementById("root")!).render(
     <BrandingProvider>
     <AuthProvider>
       <ServerProvider>
-      <BrowserRouter>
+      <BrowserRouter basename={import.meta.env.BASE_URL}>
         <ChunkErrorBoundary>
         <Suspense fallback={<div className="flex items-center justify-center h-screen bg-dark-900"><div className="w-6 h-6 border-2 border-dark-600 border-t-rust-500 rounded-full animate-spin" /></div>}>
           <Routes>

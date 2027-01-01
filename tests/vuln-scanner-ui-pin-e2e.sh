@@ -123,7 +123,8 @@ if grep -qE 'api ?\.get<VulnList>\(`/vulnerabilities\?\$\{query\}`\)' <<< "$PF";
 else
   bad "B1 the list is GET /vulnerabilities?<filters>"
 fi
-NSUM=$(grep -rhoE '"/vulnerabilities/summary"' "$FE" | wc -l)
+# src/demo is the online demo's answers, not a caller.
+NSUM=$(grep -rhoE --exclude-dir=demo '"/vulnerabilities/summary"' "$FE" | wc -l)
 if [ "$NSUM" -eq 1 ] && grep -qE 'api ?\.get<VulnSummary>\("/vulnerabilities/summary"\)' <<< "$BF"; then
   ok "B2 /vulnerabilities/summary is requested in one place only (useVulnSummary)"
 else

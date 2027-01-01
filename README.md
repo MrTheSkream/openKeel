@@ -9,7 +9,7 @@
 
 **English** · [Français](README.fr.md)
 
-[Features](#features) · [Install](#install) · [Updates](#updates) · [Docs](#documentation) · [Changelog](CHANGELOG.md)
+[Live demo](https://mrtheskream.github.io/openKeel/) · [Features](#features) · [Install](#install) · [Updates](#updates) · [Docs](#documentation) · [Changelog](CHANGELOG.md)
 
 </div>
 
@@ -18,7 +18,9 @@ openKeel turns a plain Linux server into a place to host things: websites, Docke
 > [!NOTE]
 > The latest versions are pre-releases. They run in production on the author's server, but keep a backup outside yours.
 
-<p align="center"><img src="assets/screenshots/dashboard.png" width="860" alt="The dashboard: load, memory, disk, sites and health"></p>
+<p align="center"><a href="https://mrtheskream.github.io/openKeel/"><img src="assets/screenshots/dashboard.png" width="860" alt="The dashboard: load, memory, disk, sites and health"></a></p>
+
+<p align="center"><a href="https://mrtheskream.github.io/openKeel/"><b>Try the demo</b></a>: the whole interface with invented data. It runs in your browser, without an account.</p>
 
 ## Why openKeel
 

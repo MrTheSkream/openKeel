@@ -57,6 +57,8 @@ Some tests change file owners and need root. Run them in a container, as `.githu
 
 GitHub runs all of this on every push.
 
+The [online demo](https://mrtheskream.github.io/openKeel/) is the same interface with a server that lives in the page (`panel/frontend/src/demo`). When a page asks the API for something new, add the answer there: `npm run build:demo && npm run check:demo` opens every page and names what is missing.
+
 ## Rules worth knowing
 
 - **Never edit a migration that was released.** Their checksums are verified at startup, and a changed file stops the panel. Add a new one.

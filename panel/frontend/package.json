@@ -8,6 +8,8 @@
     "dev": "vite",
     "prebuild": "node scripts/stage-install-agent.mjs",
     "build": "tsc -b && vite build",
+    "build:demo": "vite build --mode demo --base /openKeel/ --outDir dist-demo && node -e \"fs.copyFileSync('dist-demo/index.html','dist-demo/404.html')\"",
+    "check:demo": "node scripts/check-demo.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

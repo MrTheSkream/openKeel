@@ -4,6 +4,11 @@ What changes for the people who use openKeel. Versions before 3.0.0 are those of
 [DockPanel](https://github.com/ovexro/dockpanel/blob/main/CHANGELOG.md): openKeel started from
 its version 2.242.1.
 
+## Unreleased
+
+- An [online demo](https://mrtheskream.github.io/openKeel/) of the whole interface, with invented data.
+- The Servers page showed `&middot;` in front of the agent version.
+
 ## [3.1.0-rc.15] - 2027-01-01
 
 **The project is now called openKeel.** It was CyberHunter - Panel.

@@ -141,7 +141,7 @@ export default function GlassLayout() {
           <div className="px-3 pt-2">
             <select
               value={activeServer?.id || ""}
-              onChange={e => { setActiveServerId(e.target.value); window.location.href = "/"; }}
+              onChange={e => { setActiveServerId(e.target.value); window.location.href = import.meta.env.BASE_URL; }}
               className="w-full px-3 py-2 rounded-lg bg-dark-800/50 border border-dark-600/30 text-sm text-dark-200 outline-none"
             >
               {servers.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}

@@ -161,7 +161,7 @@ export default function AtlasLayout() {
             {servers.length > 1 && (
               <select
                 value={activeServer?.id || ""}
-                onChange={e => { setActiveServerId(e.target.value); window.location.href = "/"; }}
+                onChange={e => { setActiveServerId(e.target.value); window.location.href = import.meta.env.BASE_URL; }}
                 className="hidden md:block px-2 py-1 rounded-md bg-dark-800 border border-dark-600 text-xs text-dark-200 outline-none"
               >
                 {servers.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
