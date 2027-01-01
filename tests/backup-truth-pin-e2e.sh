@@ -300,7 +300,7 @@ fi
 # it. An exact allow-list of the agent files that reach services/encryption.rs:
 # database dumps (routes/database_backup.rs) and app data (services/
 # volume_backup.rs, which verify and drill also go through), mail and DNS
-# backups (services/mail_backup.rs, lot 3; dns_backup.rs goes through it). Counted on
+# backups (services/mail_backup.rs, batch 3; dns_backup.rs goes through it). Counted on
 # comment-stripped code, by any spelling of the module or of its public
 # functions, so a new caller cannot hide behind a `use` alias or a doc comment.
 # The socle's version only counted files naming `encrypt_file`, which the

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # compose-stack-pin-e2e.sh - s296 / v2.54.0
 #
-# CyberHunter - Panel's "Compose" support does not run `docker compose`. It creates each
+# openKeel's "Compose" support does not run `docker compose`. It creates each
 # service directly through the Docker API, which is what lets the panel apply
 # its own sandboxing - and which means every convenience `docker compose` gives
 # for free has to be reproduced deliberately. Until v2.54.0 almost none of it

@@ -27,7 +27,7 @@
 #   G7  routes/backups.rs::restore - the tar-based restore path
 #       (services/backups.rs::restore_inner, `--no-same-owner
 #       --no-same-permissions`) left the whole restored site root:root,
-#       unwritable by the www-data-running app, on CyberHunter - Panel's flagship
+#       unwritable by the www-data-running app, on openKeel's flagship
 #       documented "Restore a Backup" feature. The git-aware
 #       chown_restored_tree helper existed in the same file but was wired
 #       only to the separate opt-in Restic restore path.

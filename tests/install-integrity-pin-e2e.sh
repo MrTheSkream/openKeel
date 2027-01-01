@@ -150,11 +150,10 @@ has_code()   { local f="$1"; shift; [ "$(code_count "$f" "$@")" -gt 0 ]; }
 # True file line numbers, because code_lines blanks rather than deletes.
 code_lineno() { local f="$1"; shift; code_lines "$f" | grep -n "$@" 2>/dev/null | head -1 | cut -d: -f1 || true; }
 
-DEMO=scripts/deploy-demo.sh
 IAGENT=scripts/install-agent.sh
 PRECOMMIT=scripts/hooks/pre-commit
 PREPUSH=scripts/hooks/pre-push
-SUBJECTS="scripts/setup.sh scripts/update.sh scripts/agent-self-update.sh $DEMO $IAGENT $PRECOMMIT $PREPUSH"
+SUBJECTS="scripts/setup.sh scripts/update.sh scripts/agent-self-update.sh $IAGENT $PRECOMMIT $PREPUSH"
 
 for f in $SUBJECTS; do
   [ -f "$f" ] || { echo "missing file: $f"; exit 1; }
@@ -184,12 +183,12 @@ live_bin_writes() { # -o targets directly under the live bin dir whose basename 
 }
 
 assets_declaration() { code_lines "$1" | grep -n '^ASSETS=(' || true; }
-assets_count()       { code_lines "$1" | sed -n 's/^ASSETS=(\(.*\))/\1/p' | tr ' ' '\n' | grep -c 'cyberhunter-'; }
+assets_count()       { code_lines "$1" | sed -n 's/^ASSETS=(\(.*\))/\1/p' | tr ' ' '\n' | grep -c 'openkeel-'; }
 first_asset()        { code_lines "$1" | sed -n 's/^ASSETS=(\([^ )]*\).*/\1/p' | head -1; }
 
 stray_single_asset_lines() { # an ACTION line that spells one asset instead of iterating
   code_lines "$1" | grep -nE '(readelf|^file |[^a-z]file |install -m|curl)' \
-                  | grep -E 'cyberhunter-(agent|api|cli)-linux-' || true
+                  | grep -E 'openkeel-(agent|api|cli)-linux-' || true
 }
 
 step_iterates() { [ "$(code_count "$1" -F "$2")" -gt 0 ]; }
@@ -250,7 +249,7 @@ echo "── 1. every path that installs a published binary verifies it first �
 # Four scripts consume a published release; install-agent.sh is the fifth path
 # that puts our binary on a machine. Three of the five always verified. The
 # other two are why this section exists.
-for f in scripts/setup.sh scripts/update.sh scripts/agent-self-update.sh "$DEMO" "$IAGENT"; do
+for f in scripts/setup.sh scripts/update.sh scripts/agent-self-update.sh "$IAGENT"; do
   if verifies_its_download "$f"; then
     ok "$f verifies its download against the release checksums.txt"
   else
@@ -268,7 +267,7 @@ echo "── 2. no downloaded asset is written straight onto a live executable p
 # NEGATIVE ARM: a match is the defect. Stripping makes it see less, which is the
 # silent direction, so §7 plants the real write as CODE and requires it to fire.
 LIVE_WRITES=0
-for f in scripts/setup.sh scripts/update.sh scripts/agent-self-update.sh "$DEMO" "$IAGENT"; do
+for f in scripts/setup.sh scripts/update.sh scripts/agent-self-update.sh "$IAGENT"; do
   HITS=$(live_bin_writes "$f")
   if [ -n "$HITS" ]; then
     bad "$f downloads onto a live executable path: $(snippet "$HITS")"
@@ -276,102 +275,6 @@ for f in scripts/setup.sh scripts/update.sh scripts/agent-self-update.sh "$DEMO"
   fi
 done
 [ "$LIVE_WRITES" -eq 0 ] && ok "no install path curls onto a live /usr/local/bin target"
-
-echo "── 3. deploy-demo.sh checks every asset it installs, not a named one ──"
-ASSETS_DECL=$(assets_declaration "$DEMO")
-if [ -n "$ASSETS_DECL" ]; then
-  ok "deploy-demo.sh names its assets once, in an ASSETS array"
-  N=$(assets_count "$DEMO")
-  if [ "$N" -eq 3 ]; then
-    ok "the ASSETS array holds all three published binaries"
-  else
-    bad "the ASSETS array holds $N binaries, expected 3 - an asset was added or dropped without the checks following"
-  fi
-else
-  bad "deploy-demo.sh has no ASSETS array - each check names its own subject and can fall behind the download loop"
-fi
-
-# The load-bearing arm: no ACTION line may spell an asset name. The declaration
-# and the destination map may; readelf, file, install and curl may not.
-# NEGATIVE ARM - §7 plants the real single-asset action line and requires a fire.
-STRAY=$(stray_single_asset_lines "$DEMO")
-if [ -z "$STRAY" ]; then
-  ok "no readelf/file/install/curl line names a single asset - they all iterate the list"
-else
-  bad "an action line still names one asset literally: $(snippet "$STRAY")"
-fi
-
-for what in 'download' 'checksum' 'linkage' 'swap'; do
-  case "$what" in
-    # Repinned s354: the download moved behind dp_fetch when the retry loop
-    # reached this script. The property is unchanged - the step must still
-    # iterate the shared list - so the arm follows the code rather than freezing
-    # the old call text. S9 below is its pair: it asserts the helper this now
-    # names actually exists here and that nothing fetches around it.
-    download) NEED='dp_fetch "$BASE/$a" "$TMP/$a"' ;;
-    checksum) NEED='sha256sum "$TMP/$a"' ;;
-    linkage)  NEED='require_runnable_here "$TMP/$a"' ;;
-    swap)     NEED='install -m 0755 "$TMP/$a"' ;;
-  esac
-  if step_iterates "$DEMO" "$NEED"; then
-    ok "the $what step iterates the shared asset list"
-  else
-    bad "the $what step does not iterate the shared asset list - it can fall behind the others"
-  fi
-done
-
-echo "── 4. the linkage guard, EXECUTED against a stubbed readelf ──"
-# Extract the function from the script and run it. A guard that cannot be
-# extracted is a FAIL, not an error: at v2.93.0 there is no function, only an
-# inline branch, and that is exactly the state this arm exists to report.
-# Stripping runs BEFORE the slice, so the range still opens and closes on the
-# same lines it always did - code_lines blanks, it does not renumber.
-GUARD_SRC=$(guard_source "$DEMO")
-if [ -z "$GUARD_SRC" ]; then
-  bad "deploy-demo.sh has no require_runnable_here function to exercise - the linkage check is inline and unverifiable"
-  bad "  (skipping the behavioural cases: glibc ok, glibc too new, no GLIBC_ version, host unknown, static, readelf-error, readelf-absent, zero-byte)"
-else
-  ok "the linkage guard is a function, so it can be exercised rather than read"
-  G_TMP=$(mktemp -d)
-  printf '%s\n' "$GUARD_SRC" > "$G_TMP/guard.sh"
-  printf 'pretend-elf\n' > "$G_TMP/subject"
-  : > "$G_TMP/empty"
-  mkdir -p "$G_TMP/stub"
-
-  drive() { # drive <stub-body> <file> <host glibc> ; echoes PASS or REFUSE
-    printf '#!/bin/sh\n%s\n' "$1" > "$G_TMP/stub/readelf"
-    chmod +x "$G_TMP/stub/readelf"
-    if PATH="$G_TMP/stub:$PATH" HOST_GLIBC="$3" bash -c ". '$G_TMP/guard.sh'; require_runnable_here '$2'" >/dev/null 2>&1; then
-      echo PASS
-    else
-      echo REFUSE
-    fi
-  }
-  # The guard exits rather than returning, so each case runs in its own bash.
-  case_check() { # case_check <label> <expect> <stub> <file> [host glibc, default 2.35]
-    local got; got=$(drive "$3" "$4" "${5-2.35}")
-    if [ "$got" = "$2" ]; then ok "$1 → $got"; else bad "$1 → got $got, expected $2"; fi
-  }
-  # 3.0.0: the release binaries are glibc builds. A dynamic binary is accepted
-  # when this host provides the highest GLIBC_ version it names, never otherwise.
-  case_check "a glibc binary this host can run is accepted" PASS \
-    'echo " 0x0001 (NEEDED) Shared library: [libc.so.6]"; echo "  Name: GLIBC_2.17"; echo "  Name: GLIBC_2.34"; exit 0' "$G_TMP/subject"
-  case_check "a glibc binary newer than this host is refused (issue #70, s271)" REFUSE \
-    'echo " 0x0001 (NEEDED) Shared library: [libc.so.6]"; echo "  Name: GLIBC_2.36"; exit 0' "$G_TMP/subject"
-  case_check "a dynamic binary naming no GLIBC_ version is refused" REFUSE \
-    'echo " 0x0001 (NEEDED) Shared library: [libc.so.6]"; exit 0' "$G_TMP/subject"
-  case_check "an unreadable host glibc version is refused, not believed" REFUSE \
-    'echo " 0x0001 (NEEDED) Shared library: [libc.so.6]"; echo "  Name: GLIBC_2.17"; exit 0' "$G_TMP/subject" "unknown"
-  case_check "a static binary is accepted" PASS \
-    'echo "There is no dynamic section in this file."; exit 0' "$G_TMP/subject"
-  case_check "readelf failing on a non-ELF file is refused, not believed" REFUSE \
-    'echo "readelf: Error: Failed to read file header" >&2; exit 1' "$G_TMP/subject"
-  case_check "readelf being absent is refused, not believed" REFUSE \
-    'echo "readelf: command not found" >&2; exit 127' "$G_TMP/subject"
-  case_check "a zero-byte download is refused before readelf is consulted" REFUSE \
-    'echo "There is no dynamic section in this file."; exit 0' "$G_TMP/empty"
-  rm -rf "$G_TMP"
-fi
 
 echo "── 5. the credential gate, EXECUTED on throwaway repositories ──"
 # The patterns live in the hooks in a self-non-matching form, so the hooks can
@@ -561,12 +464,6 @@ p_failclosed()    { unresolvable_range_fails_closed "$1"; }
 
 mutation_arm "mutation: §1 notices install-agent.sh's hash compare being commented out" \
   "$IAGENT" 'sha256sum' p_verifies
-mutation_arm "mutation: §3 notices deploy-demo.sh's per-asset linkage call being commented out" \
-  "$DEMO" 'require_runnable_here "' p_linkage_step
-mutation_arm "mutation: §3 notices the shared asset declaration being commented out" \
-  "$DEMO" '^ASSETS=' p_assets_decl
-mutation_arm "mutation: §4 notices the linkage guard's definition being commented out" \
-  "$DEMO" '^require_runnable_here' p_guard_extract
 mutation_arm "mutation: §6 notices the new-branch patch call being commented out" \
   "$PREPUSH" 'git log -p' p_newbranch
 mutation_arm "mutation: §6 notices the fail-closed branch being commented out" \
@@ -615,22 +512,6 @@ NEG=$(scratch scripts/setup.sh); append_prose "$NEG" "$DEFECT_WRITE"
 [ -z "$(live_bin_writes "$NEG")" ] \
   && ok "negative control: the same line written as prose is NOT reported" \
   || bad "negative control: §2 fires on a comment - a false alarm that trains the next reader to ignore it"
-
-A1=$(first_asset "$DEMO")
-if [ -z "$A1" ]; then
-  bad "negative control: could not read an asset name out of the shared declaration, so the single-asset controls cannot be built"
-  bad "negative control: (skipping the prose half for the same reason)"
-else
-  DEFECT_STRAY="file \"\$TMP/$A1\" | cut -c1-100"
-  NEG=$(scratch "$DEMO"); append_code "$NEG" "$DEFECT_STRAY"
-  [ -n "$(stray_single_asset_lines "$NEG")" ] \
-    && ok "negative control: a real action line naming one asset IS reported" \
-    || bad "negative control: a real action line naming one asset was NOT reported - §3 has gone blind and the s271 shape can come back"
-  NEG=$(scratch "$DEMO"); append_prose "$NEG" "$DEFECT_STRAY"
-  [ -z "$(stray_single_asset_lines "$NEG")" ] \
-    && ok "negative control: the same action line written as prose is NOT reported" \
-    || bad "negative control: §3 fires on a comment - a false alarm that trains the next reader to ignore it"
-fi
 
 DEFECT_DIFF='PATCH=$(git diff --no-color "$LOCAL_SHA" 2>/dev/null); RC=$?'
 NEG=$(scratch "$PREPUSH"); append_code "$NEG" "$DEFECT_DIFF"
@@ -698,30 +579,11 @@ rm -rf "$M_TMP"
 # holding both `curl` and a release base variable is by construction a download
 # that bypassed it.
 #
-# 10 (mises a jour): only deploy-demo.sh still downloads release assets from a
-# release page. setup.sh installs from a release directory the operator
-# downloaded, update.sh from the one the panel prepared and verified, and
+# Nothing but install.sh downloads a release: setup.sh installs from a release
+# directory, update.sh from the one the panel prepared and verified, and
 # agent-self-update.sh from the binary the agent staged after checking its
-# SHA-256. Those three must not download a release at all: no retry helper,
-# and no curl line naming a release base, a release asset or a release host.
-RELEASE_CONSUMERS="scripts/deploy-demo.sh"
-for consumer in $RELEASE_CONSUMERS; do
-  if [ ! -f "$consumer" ]; then
-    bad "S9 $consumer is missing - refusing to report a clean sweep"
-    continue
-  fi
-  if grep -qE '^dp_fetch\(\) \{' "$consumer"; then
-    ok "S9 $consumer fetches release assets through a retrying dp_fetch"
-  else
-    bad "S9 $consumer has no dp_fetch - its release downloads cannot survive a mid-transfer drop (exit 56)"
-  fi
-  BARE=$(code_lines "$consumer" | grep -E 'curl' | grep -cE '\$\{?BASE(_URL)?\}?/' || true)
-  if [ "$BARE" -eq 0 ]; then
-    ok "S9 $consumer has no bare curl fetching a release asset"
-  else
-    bad "S9 $consumer has $BARE bare curl download(s) of a release asset - they bypass dp_fetch's retry"
-  fi
-done
+# SHA-256. No retry helper in them, and no curl line naming a release base, a
+# release asset or a release host.
 for local_only in scripts/setup.sh scripts/update.sh scripts/agent-self-update.sh; do
   if grep -qE '^dp_fetch\(\) \{' "$local_only"; then
     bad "S9 $local_only still carries dp_fetch - nothing in it may download a release"
@@ -729,7 +591,7 @@ for local_only in scripts/setup.sh scripts/update.sh scripts/agent-self-update.s
     ok "S9 $local_only carries no release download helper"
   fi
   REMOTE=$(code_lines "$local_only" | grep -E 'curl' \
-           | grep -E '\$\{?(BASE|BASE_URL|DOWNLOAD_URL)\}?|releases/|github\.com|githubusercontent|(dockpanel|cyberhunter)-(agent|api|cli|mcp)-linux-|checksums\.txt' || true)
+           | grep -E '\$\{?(BASE|BASE_URL|DOWNLOAD_URL)\}?|releases/|github\.com|githubusercontent|(dockpanel|cyberhunter|openkeel)-(agent|api|cli|mcp)-linux-|checksums\.txt' || true)
   if [ -z "$REMOTE" ]; then
     ok "S9 $local_only has no curl fetching a release asset"
   else

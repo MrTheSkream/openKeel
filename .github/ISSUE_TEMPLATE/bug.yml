@@ -1,0 +1,25 @@
+name: Something does not work
+description: A page, an action or an install that fails
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Remove domains, IP addresses, emails and keys from what you paste.
+  - type: input
+    id: version
+    attributes: { label: openKeel version, placeholder: 3.1.0-rc.15 }
+    validations: { required: true }
+  - type: input
+    id: system
+    attributes: { label: System, placeholder: Ubuntu 24.04 }
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes: { label: What you did, and what happened }
+    validations: { required: true }
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: journalctl -u dockpanel-api -u dockpanel-agent -n 100
+      render: text

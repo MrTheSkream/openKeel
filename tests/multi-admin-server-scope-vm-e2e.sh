@@ -21,7 +21,7 @@
 # row); optionally a non-admin account.
 #
 # SECRETS are read from files and never printed. Directory $MA_SECRETS
-# (default lab/secrets/multi-admin), one value per file:
+# (default .test-secrets/multi-admin), one value per file:
 #   panel_url        https://<vm-ip>:8443
 #   ssh_target       lab@<vm-ip>   (key: ~/.ssh/dockpanel_lab, passwordless sudo)
 #   admin1_email admin1_password [admin1_totp_secret]
@@ -33,7 +33,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-SECRETS="${MA_SECRETS:-lab/secrets/multi-admin}"
+SECRETS="${MA_SECRETS:-.test-secrets/multi-admin}"
 [ -d "$SECRETS" ] || { echo "missing secrets directory $SECRETS"; exit 2; }
 command -v python3 >/dev/null || { echo "python3 is required"; exit 2; }
 

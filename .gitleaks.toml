@@ -1,0 +1,12 @@
+# Examples and test strings that look like secrets and are not.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Documentation examples and test strings"
+paths = [
+  '''^docs/''',
+  '''^CHANGELOG\.md$''',
+]
+stopwords = ["0123456789abcd", "verify_te", "sk-live-", "hunter2", "your-sec", "ghp_abcd", "akia123456"]
+regexes = ['''MIIBVgIBADANBgkq''', '''your-security''']

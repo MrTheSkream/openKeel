@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # vuln-scanner-ui-pin-e2e.sh - CVE scanner, batch 3: the interface
 #
-# Conception 13 (conception/13-scanner-cve-lots2-5-contrat.md, "Lot 3"). The
+# The
 # backend of batches 1 and 2 finds CVEs on sites, Docker images and systems,
 # accepts exceptions and raises `vuln_scan` alerts. This suite pins the SPA half:
 #

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# CyberHunter - Panel Tier 2 Cert Pin E2E Test Suite
+# openKeel Tier 2 Cert Pin E2E Test Suite
 #
 # Exercises the full Phase 3 #3 Tier 2 flow end-to-end:
 #   - Trust-On-First-Use (TOFU) fingerprint capture via /api/agent/checkin
@@ -57,7 +57,7 @@ psql_exec() {
 }
 
 echo "═══════════════════════════════════════════════"
-echo "  CyberHunter - Panel Tier 2 Cert Pin E2E Test Suite"
+echo "  openKeel Tier 2 Cert Pin E2E Test Suite"
 echo "═══════════════════════════════════════════════"
 
 # ── Prove the database is reachable, before asking it anything ────────────

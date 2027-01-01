@@ -160,7 +160,7 @@ echo "== J. frontend copy no longer promises a host-side effect =="
 
 hasNot "$FRONTEND" 'Runs in the git repo directory before docker build' \
   "the old (now false) 'runs before docker build, on the host' copy is gone"
-has    "$FRONTEND" 'Only applies when CyberHunter - Panel generates the Dockerfile for you' \
+has    "$FRONTEND" 'Only applies when openKeel generates the Dockerfile for you' \
   "the field's copy now matches what it actually does"
 
 echo

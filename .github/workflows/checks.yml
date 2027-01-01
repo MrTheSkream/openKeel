@@ -1,0 +1,53 @@
+name: Checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  rust:
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        crate: [agent, backend, cli, mcp]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            panel/${{ matrix.crate }}/target
+          key: ${{ matrix.crate }}-${{ hashFiles(format('panel/{0}/Cargo.lock', matrix.crate)) }}
+      - run: rustup toolchain install 1.100.0 --profile minimal && rustup default 1.100.0
+      - run: cargo test --locked --manifest-path panel/${{ matrix.crate }}/Cargo.toml
+  interface:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: panel/frontend/package-lock.json
+      - run: npm ci
+        working-directory: panel/frontend
+      - run: npm run build
+        working-directory: panel/frontend
+  suites:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y nginx-light jq ripgrep bubblewrap
+      - run: bash tests/run.sh
+  secrets:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.24.3 git /repo --no-banner --redact

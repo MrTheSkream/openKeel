@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# mail-host-sni-pin-e2e.sh - conception/14 (certificats mail.<d> par SNI, port 465)
+# mail-host-sni-pin-e2e.sh - mail.<d> certificates by SNI, and port 465
 #
 # Pins the seams of the per-domain mail host certificate:
 #
@@ -181,7 +181,7 @@ else
   done
 fi
 # sqlx keys migrations by their numeric prefix: two files sharing one make the
-# API refuse to start (VersionMismatch), measured in the VM recette.
+# API refuse to start (VersionMismatch), measured in the VM acceptance test.
 DUPV=$(ls panel/backend/migrations/*.sql | sed -E 's#.*/([0-9]+)_.*#\1#' | sort | uniq -d | tr '\n' ' ')
 if [ -z "$DUPV" ]; then ok "g6 every migration version is unique"; else bad "g6 duplicate migration version(s): $DUPV"; fi
 

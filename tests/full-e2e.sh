@@ -1,5 +1,5 @@
 #!/bin/bash
-# CyberHunter - Panel Full E2E Test Suite
+# openKeel Full E2E Test Suite
 # Tests all major features end-to-end against the live API
 set -euo pipefail
 
@@ -33,7 +33,7 @@ test_contains() {
 }
 
 echo "═══════════════════════════════════════════════"
-echo "  CyberHunter - Panel Full E2E Test Suite"
+echo "  openKeel Full E2E Test Suite"
 echo "═══════════════════════════════════════════════"
 
 # Auth

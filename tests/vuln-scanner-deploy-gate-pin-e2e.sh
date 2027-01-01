@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # vuln-scanner-deploy-gate-pin-e2e.sh - CVE scanner, batch 5 (deploy gate)
 #
-# What this pins (conception/13-scanner-cve-lots2-5-contrat.md, "Lot 5"):
+# What this pins:
 #
 #   §A  the agent's image scan marks KEV, on the match or on a related record,
 #       and counts it over every match (before the 500-entry cap)

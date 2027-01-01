@@ -7,7 +7,7 @@
 #    endpoint was a flat `SELECT * FROM volume_backups ... LIMIT/OFFSET`
 #    gated only by `AdminUser` - no server_id/user_id scope at all - unlike
 #    its own sibling `list_db_backups` two functions above it, which has
-#    always scoped by `s.user_id`. CyberHunter - Panel is multi-tenant at the admin
+#    always scoped by `s.user_id`. openKeel is multi-tenant at the admin
 #    tier (any admin can promote another user to `role='admin'` via
 #    `PUT /api/users/{id}`, a routine action, not an edge case), so every
 #    OTHER admin's container/volume names, filenames, sizes, sha256 hashes,

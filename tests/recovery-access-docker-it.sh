@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Integration test for "Accès de récupération" (pull access for an external NAS).
+# Integration test for "Recovery access" (pull access for an external NAS).
 #
 # NOT a pure source pin: needs Docker (privileged container). It builds the agent's
 # test binary, makes it dump the PRODUCTION artifacts (sshd drop-in, sudoers,
@@ -20,7 +20,7 @@
 #
 # What this does NOT exercise: the agent process itself (systemd-run/PID1 escape,
 # the sandbox, systemctl reload - sshd is HUPed directly here) and journald
-# (no syslog socket in the container, so the "commande:" journal lines and the
+# (no syslog socket in the container, so the "command:" journal lines and the
 # last-pull parsing are covered by unit tests only).
 #
 # Usage: bash tests/recovery-access-docker-it.sh   (from the repo root)
@@ -149,7 +149,7 @@ check "root-owned 0600 backup pulled" bash -c "rsync -a -e 'ssh $SSHO -i /root/k
 
 echo "── 4b. the bwrap sandbox itself (production flags, command filter removed) ──"
 echo "    $(bwrap --version)"
-sed '/^log "commande: \$CMD"$/,/^log "lecture autorisée: \$CMD"$/d' /usr/local/sbin/dockpanel-recovery-rsync > /tmp/probe
+sed '/^log "command: \$CMD"$/,/^log "read allowed: \$CMD"$/d' /usr/local/sbin/dockpanel-recovery-rsync > /tmp/probe
 check "probe still runs the production bwrap line" grep -q -- '--cap-drop ALL --cap-add CAP_DAC_READ_SEARCH' /tmp/probe
 check "sandbox: uid 0" test "$(sh /tmp/probe 'id -u')" = 0
 CAPS=$(sh /tmp/probe 'cat /proc/self/status')

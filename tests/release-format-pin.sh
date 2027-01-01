@@ -1,10 +1,8 @@
 #!/usr/bin/env bash
-# Pins for the release format (conception/10-mises-a-jour-contrats.md, 2.1,
-# 2.2, B-5, B-5bis):
+# Pins for the release format:
 #
 #   - scripts/release.sh names exactly the release files servers ask for, has
-#     no signing step at all (releases are not signed,
-#     conception/12-depot-releases-public.md D6), ships install.sh as committed,
+#     no signing step at all (releases are not signed), ships install.sh as committed,
 #     and builds its archives with core.autocrlf=false;
 #   - its checksum step, run for real on dummy files, produces the exact
 #     checksums.txt format both readers (backend and agent) accept;
@@ -37,10 +35,10 @@ trap 'rm -rf "$TMP"' EXIT
 
 echo "── 1. release.sh names exactly the release files ──"
 REL_CODE="$(code_of "$REL")"
-for name in cyberhunter-agent-linux-amd64 cyberhunter-api-linux-amd64 cyberhunter-cli-linux-amd64 \
-            cyberhunter-mcp-linux-amd64 cyberhunter-agent-linux-arm64 cyberhunter-api-linux-arm64 \
-            cyberhunter-cli-linux-arm64 cyberhunter-mcp-linux-arm64 cyberhunter-frontend.tar.gz \
-            cyberhunter-source.tar.gz install.sh checksums.txt; do
+for name in openkeel-agent-linux-amd64 openkeel-api-linux-amd64 openkeel-cli-linux-amd64 \
+            openkeel-mcp-linux-amd64 openkeel-agent-linux-arm64 openkeel-api-linux-arm64 \
+            openkeel-cli-linux-arm64 openkeel-mcp-linux-arm64 openkeel-frontend.tar.gz \
+            openkeel-source.tar.gz cyberhunter-source.tar.gz install.sh checksums.txt; do
     if printf '%s\n' "$REL_CODE" | grep -cF "$name" >/dev/null; then ok "names $name"; else bad "does not name $name"; fi
 done
 if printf '%s\n' "$REL_CODE" | grep -cE 'dockpanel-[a-z]+-linux-|SHA256SUMS|spdx' >/dev/null; then
@@ -53,14 +51,14 @@ echo "── 2. no signature, archives ──"
 # The whole file, comments included: none of the signing machinery may remain.
 REL_ALL="$(tr -d '\r' < "$REL")"
 for tok in minisign minisig sign_native ps_quote stamp_install stamp-install-only SIGN_INLINE \
-           PUBKEY KEY_ID TRUSTED 'trusted comment' 'cyberhunter-release ' winpty PowerShell; do
+           PUBKEY KEY_ID TRUSTED 'trusted comment' 'openkeel-release ' winpty PowerShell; do
     if printf '%s\n' "$REL_ALL" | grep -cF -- "$tok" >/dev/null; then
         bad "release.sh still names '$tok' (releases are not signed)"
     else
         ok "release.sh does not name '$tok'"
     fi
 done
-if printf '%s\n' "$REL_CODE" | grep -cE 'CYBERHUNTER_UPDATE_PUBKEY|-e [A-Z_]*KEY' >/dev/null; then
+if printf '%s\n' "$REL_CODE" | grep -cE 'OPENKEEL_UPDATE_PUBKEY|-e [A-Z_]*KEY' >/dev/null; then
     bad "release.sh still passes a key to the build container"
 else
     ok "no key is passed to the build container"
@@ -75,10 +73,10 @@ if printf '%s\n' "$REL_CODE" | grep -c 'for f in "${REQUIRED\[@\]}" checksums.tx
 else
     bad "the uploaded file list is not REQUIRED + checksums.txt"
 fi
-if printf '%s\n' "$REL_CODE" | grep -c 'git -c core.autocrlf=false archive --format=tar.gz --prefix=cyberhunter-source/ HEAD -- scripts panel LICENSE' >/dev/null; then
+if printf '%s\n' "$REL_CODE" | grep -c 'git -c core.autocrlf=false archive --format=tar.gz --prefix=openkeel-source/ HEAD -- scripts panel LICENSE' >/dev/null; then
     ok "source archive is the contract's git archive command, LICENSE included (AGPL)"
 else
-    bad "cyberhunter-source.tar.gz is not built with git archive ... HEAD -- scripts panel LICENSE"
+    bad "openkeel-source.tar.gz is not built with git archive ... HEAD -- scripts panel LICENSE"
 fi
 N_ARCHIVE="$(printf '%s\n' "$REL_CODE" | grep -c 'git .*archive' || true)"
 N_SAFE="$(printf '%s\n' "$REL_CODE" | grep -c 'git -c core.autocrlf=false archive' || true)"
@@ -109,10 +107,10 @@ if printf '%s\n' "$REL_CODE" | grep -c -- '--target main' >/dev/null; then
 else
     ok "no --target main"
 fi
-if printf '%s\n' "$REL_CODE" | grep -cx 'REPO="${CYBERHUNTER_RELEASE_REPO:-MrTheSkream/cyberhunter-panel}"' >/dev/null; then
-    ok "default release repository is MrTheSkream/cyberhunter-panel"
+if printf '%s\n' "$REL_CODE" | grep -cx 'REPO="${OPENKEEL_RELEASE_REPO:-MrTheSkream/openKeel}"' >/dev/null; then
+    ok "default release repository is MrTheSkream/openKeel"
 else
-    bad "the default release repository is not MrTheSkream/cyberhunter-panel"
+    bad "the default release repository is not MrTheSkream/openKeel"
 fi
 if printf '%s\n' "$REL_CODE" | grep -c 'git ls-remote --exit-code --tags origin "refs/tags/\$TAG"' >/dev/null \
    && printf '%s\n' "$REL_CODE" | grep -c '^git push origin "\$TAG"$' >/dev/null; then
@@ -164,10 +162,10 @@ if code_of "$DOCKERFILE" | grep -cE '^ARG RUST_TOOLCHAIN=[0-9]+\.[0-9]+\.[0-9]+$
 else
     bad "the Rust toolchain is not pinned to an exact x.y.z"
 fi
-if code_of "$DOCKERFILE" | grep -cE '^LABEL org\.cyberhunter\.release-build="[0-9]+"$' >/dev/null; then
-    ok "image carries a versioned org.cyberhunter.release-build label"
+if code_of "$DOCKERFILE" | grep -cE '^LABEL org\.openkeel\.release-build="[0-9]+"$' >/dev/null; then
+    ok "image carries a versioned org.openkeel.release-build label"
 else
-    bad "no org.cyberhunter.release-build label"
+    bad "no org.openkeel.release-build label"
 fi
 for f in "$DOCKERFILE" "$CHECK" "$BUILD" "$REL"; do
     if grep -q $'\r' "$f"; then bad "$(basename "$f") has CRLF line endings"; else ok "$(basename "$f") is LF"; fi
@@ -176,8 +174,8 @@ done
 echo "── 4. checksum step on dummy files ──"
 D="$TMP/dist"
 mkdir -p "$D"
-for n in cyberhunter-mcp-linux-amd64 cyberhunter-agent-linux-amd64 cyberhunter-source.tar.gz \
-         cyberhunter-api-linux-amd64 cyberhunter-frontend.tar.gz cyberhunter-cli-linux-amd64; do
+for n in openkeel-mcp-linux-amd64 openkeel-agent-linux-amd64 openkeel-source.tar.gz \
+         openkeel-api-linux-amd64 openkeel-frontend.tar.gz openkeel-cli-linux-amd64; do
     printf 'dummy %s\n' "$n" > "$D/$n"
 done
 if bash "$REL" --checksums-only "$D" && [ -f "$D/checksums.txt" ]; then
@@ -193,9 +191,9 @@ if bash "$REL" --checksums-only "$D" && [ -f "$D/checksums.txt" ]; then
     if [ "$(wc -l < "$SUMS" | tr -d ' ')" = "6" ]; then ok "one line per file (6)"; else bad "expected 6 lines"; fi
     printf '#!/usr/bin/env bash\n' > "$D/install.sh"
     if bash "$REL" --checksums-only "$D" && [ "$(wc -l < "$SUMS" | tr -d ' ')" = "7" ] \
-       && [ "$(tail -1 "$SUMS" | awk '{print $2}')" = "install.sh" ] \
+       && [ "$(head -1 "$SUMS" | awk '{print $2}')" = "install.sh" ] \
        && grep -qx "$(cd "$D" && sha256sum install.sh | awk '{print $1}')  install.sh" "$SUMS"; then
-        ok "install.sh, when present, is listed too (7 lines, sorted last)"
+        ok "install.sh, when present, is listed too (7 lines, sorted first)"
     else
         bad "install.sh is not listed in checksums.txt"
     fi
@@ -203,8 +201,8 @@ if bash "$REL" --checksums-only "$D" && [ -f "$D/checksums.txt" ]; then
     if grep -q 'checksums.txt' "$SUMS"; then bad "lists itself"; else ok "does not list checksums.txt"; fi
     if awk '{print $2}' "$SUMS" | LC_ALL=C sort -c 2>/dev/null; then ok "sorted by name (C order)"; else bad "not sorted by name"; fi
     if [ "$(tail -c 1 "$SUMS" | od -An -tx1 | tr -d ' \n')" = "0a" ]; then ok "ends with LF"; else bad "no final LF"; fi
-    want="$(cd "$D" && sha256sum cyberhunter-agent-linux-amd64 | awk '{print $1}')"
-    if grep -qx "$want  cyberhunter-agent-linux-amd64" "$SUMS"; then ok "hash matches the file"; else bad "hash does not match"; fi
+    want="$(cd "$D" && sha256sum openkeel-agent-linux-amd64 | awk '{print $1}')"
+    if grep -qx "$want  openkeel-agent-linux-amd64" "$SUMS"; then ok "hash matches the file"; else bad "hash does not match"; fi
 else
     bad "release.sh --checksums-only failed"
 fi

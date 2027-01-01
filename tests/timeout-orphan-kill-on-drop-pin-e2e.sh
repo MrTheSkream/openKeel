@@ -202,7 +202,7 @@ scopedChainHasKillOnDrop "$DATABASE_BACKUP_SVC" 'pub async fn restore_mongo(' 'p
   "restore_mongo's docker exec (mongorestore) carries kill_on_drop(true)"
 
 echo
-echo "== G. mailbox backup/restore tar children are annotated (found off-menu by the s451 completeness critic in mail.rs; since lot 3 the code lives in services/mail_backup.rs and every tar goes through its run() helper) =="
+echo "== G. mailbox backup/restore tar children are annotated (found off-menu by the s451 completeness critic in mail.rs; since batch 3 the code lives in services/mail_backup.rs and every tar goes through its run() helper) =="
 windowHasKillOnDrop "$MAIL_BACKUP_SVC" 'async fn run(cmd: &mut tokio::process::Command' \
   "mail_backup.rs's run() helper (every mailbox tar) carries kill_on_drop(true)"
 # The tar sites must go through run(): an anchor on the tar flag, run( within

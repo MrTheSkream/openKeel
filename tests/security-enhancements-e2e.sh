@@ -22,7 +22,7 @@ test_it() {
 }
 
 echo "═══════════════════════════════════════════════"
-echo "  CyberHunter - Panel Security Enhancements E2E Tests"
+echo "  openKeel Security Enhancements E2E Tests"
 echo "═══════════════════════════════════════════════"
 
 # Login to get admin token

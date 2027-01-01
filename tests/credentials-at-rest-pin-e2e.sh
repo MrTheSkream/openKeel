@@ -180,7 +180,7 @@ echo "── E. The published sentence and the columns are one edit ────
 eq "E1 README still publishes the at-rest claim" \
    "$($G -c 'Credentials are encrypted at rest with AES-256-GCM' README.md)" "1"
 eq "E1b SECURITY.md still publishes it unqualified" \
-   "$($G -c 'All stored credentials encrypted with AES-256-GCM' SECURITY.md)" "1"
+   "$($G -c 'are encrypted with AES-256-GCM using dedicated key derivation' SECURITY.md)" "1"
 
 # E2: the three columns this ship added are in the sweep's own registry. A
 # module named without its subject is the half-edit `subject_tokens_match_the_sweep`

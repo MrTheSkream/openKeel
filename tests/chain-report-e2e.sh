@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# CyberHunter - Panel Chain-of-Trust Report E2E Test Suite
+# openKeel Chain-of-Trust Report E2E Test Suite
 #
 # v2.8.1: site-only.
 # v2.8.2: extended to db + volume backups via the generic
@@ -34,7 +34,7 @@ psql_exec() {
 }
 
 echo "═══════════════════════════════════════════════"
-echo "  CyberHunter - Panel Chain-of-Trust Report E2E Suite"
+echo "  openKeel Chain-of-Trust Report E2E Suite"
 echo "═══════════════════════════════════════════════"
 
 # ── Auth ──────────────────────────────────────────────────────────────────

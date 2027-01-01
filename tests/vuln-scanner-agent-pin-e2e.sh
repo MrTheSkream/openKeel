@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# vuln-scanner-agent-pin-e2e.sh - CVE scanner, lot 1, agent side
-# (conception/13-scanner-cve-lot1-contrat.md, sections "Agent").
+# vuln-scanner-agent-pin-e2e.sh - CVE scanner, batch 1, agent side
+#.
 #
 #   §A  Every syft/grype/find run of services/vuln_scanner.rs goes through a
 #       transient systemd unit capped at MemoryMax=1536M, Nice=19,

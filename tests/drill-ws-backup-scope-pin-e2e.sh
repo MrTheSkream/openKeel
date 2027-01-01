@@ -59,7 +59,7 @@
 #      `remove()`, and `test_connection()` all queried/mutated a destination by
 #      bare `id`, gated only by `AdminUser` - asymmetric with `create()` in the
 #      same file, which already scopes `server_id` by `is_local OR user_id`.
-#      A second admin (CyberHunter - Panel genuinely supports multiple admin accounts)
+#      A second admin (openKeel genuinely supports multiple admin accounts)
 #      could overwrite another admin's S3/SFTP destination config with their
 #      own credentials - the next scheduled backup for any policy pointing at
 #      it would silently upload the target server's data into the SECOND

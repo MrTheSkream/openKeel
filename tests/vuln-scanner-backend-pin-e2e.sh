@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # vuln-scanner-backend-pin-e2e.sh - CVE scanner, batch 1 (engine), backend side
 #
-# Contract: conception/13-scanner-cve-lot1-contrat.md. This suite freezes the
+# This suite freezes the
 # parts of the backend that a later batch, or a well-meant cleanup, could
 # quietly undo:
 #

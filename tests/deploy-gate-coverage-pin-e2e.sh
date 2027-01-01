@@ -239,10 +239,10 @@ elif $G -qE "every door|change-image|changing an app" <<< "$SEC_LINE"; then
 else
   bad "SECURITY.md claims the gate refuses 'deploys' without naming which doors - it did that while covering one of six"
 fi
-if $G -qE "template deploys, image changes, compose deploys and stacks" README.md; then
-  ok "README enumerates the covered doors"
+if $G -qE "template deploy, change-image, compose, stacks" FEATURES.md; then
+  ok "FEATURES enumerates the covered doors"
 else
-  bad "README no longer enumerates the covered doors"
+  bad "FEATURES no longer enumerates the covered doors"
 fi
 if $G -qE "Updating an app is deliberately exempt" docs/guides/image-scanning.md; then
   ok "the guide discloses the update exemption"

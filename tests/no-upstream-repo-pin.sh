@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pin for 10 (mises a jour depuis l'interface), contract section 2.8 and B-8:
+# Pin for 10 (updates from the interface), contract section 2.8 and B-8:
 # nothing this project tracks under panel/ or scripts/ names the upstream
 # project's GitHub repository, and the update and install paths contact no
 # release host on their own.
@@ -83,14 +83,14 @@ if git ls-files --error-unmatch -- "$INST" >/dev/null 2>&1; then
     if [ -z "$H" ]; then ok "$INST names no API or raw host"; else bad "$INST names another host: $H"; fi
     URLS=$(git grep -h -o -E 'https://github\.com/[^ "]*' -- "$INST" 2>/dev/null | sort -u)
     OTHER=$(printf '%s\n' "$URLS" | grep -v -E '^https://github\.com/(\$\{(RELEASE_REPO|DEFAULT_RELEASE_REPO)\}|<repo>)/releases/' \
-            | grep -v -E '^https://github\.com/MrTheSkream/cyberhunter-panel/releases/' | grep . || true)
+            | grep -v -E '^https://github\.com/MrTheSkream/openKeel/releases/' | grep . || true)
     if [ -n "$URLS" ] && [ -z "$OTHER" ]; then
         ok "every github.com URL in $INST is a /releases/ URL of the release repository"
     else
         bad "$INST reaches github.com elsewhere: $OTHER"
     fi
-    if git grep -q -e 'DEFAULT_RELEASE_REPO="MrTheSkream/cyberhunter-panel"' -- "$INST"; then
-        ok "$INST defaults to MrTheSkream/cyberhunter-panel"
+    if git grep -q -e 'DEFAULT_RELEASE_REPO="MrTheSkream/openKeel"' -- "$INST"; then
+        ok "$INST defaults to MrTheSkream/openKeel"
     else
         bad "$INST does not default to this project's public repository"
     fi
@@ -112,10 +112,10 @@ fi
 echo "── 3. negative control: the search is not blind ──"
 # The same pathspec machinery must find a word that is known to be there, or a
 # broken git grep (wrong cwd, no repository) would read as a clean tree.
-if git grep -q -e "CyberHunter" -- scripts/setup.sh 2>/dev/null; then
+if git grep -q -e "openKeel" -- scripts/setup.sh 2>/dev/null; then
     ok "git grep finds a known word in scripts/setup.sh (the search works)"
 else
-    bad "git grep cannot find 'CyberHunter' in scripts/setup.sh - section 1 is measuring nothing"
+    bad "git grep cannot find 'openKeel' in scripts/setup.sh - section 1 is measuring nothing"
 fi
 
 echo

@@ -28,7 +28,7 @@
 #     row, and pushed that host's vhost through this host's agent.
 #   * A RENEWAL IS A REPLACEMENT, AND NOTHING CHECKED WHOSE CERTIFICATE IT WAS.
 #     The agent's ACME client is pinned to `LetsEncrypt::Production`, so an issuer
-#     that is not Let's Encrypt PROVES CyberHunter - Panel did not issue the certificate.
+#     that is not Let's Encrypt PROVES openKeel did not issue the certificate.
 #     Nothing asked. The scanner's auto-fix needs no opt-in, walks the SSL
 #     directory with `openssl -checkend`, never reads the issuer and never
 #     consults the database - so a commercial wildcard or a Cloudflare Origin CA
@@ -250,10 +250,10 @@ eq "B8 the shared predicate still carries its admin arm" \
 # sibling rule cannot later collapse it into an incident id.
 eq "B9 an unmatched certificate answers 4xx, not 5xx" \
    "$(occ "$F_SYS" 'StatusCode::UNPROCESSABLE_ENTITY')" "1"
-# ⚠ and it must NOT claim the certificate came from outside CyberHunter - Panel: the agent
+# ⚠ and it must NOT claim the certificate came from outside openKeel: the agent
 # issues certificates for Docker apps, Git deploys and mail domains, none of
 # which becomes a `sites` row. The refusal names what the panel actually found.
-eq "B10 the refusal asks which CyberHunter - Panel record claims the name" \
+eq "B10 the refusal asks which openKeel record claims the name" \
    "$(occ "$F_SYS" "FROMmail_domainsWHEREdomain=\$1")" "1"
 eq "B11 including the two other domain-bearing tables" \
    "$([ "$(occ "$F_SYS" 'FROMgit_deploysWHEREdomain=$1')" = 1 ] && \
@@ -562,7 +562,7 @@ eq "F16 and the marker becomes a 4xx, not an internal fault" \
 # answers 422 rather than silently re-ordering the certificate over HTTP-01.
 # ⚠ `carry-sweep` B5b pins this SAME literal in this SAME file. Both move together.
 eq "F10 the manual door refuses with a 4xx naming the issuer" \
-   "$(occ "$F_SSL" 'StatusCode::UNPROCESSABLE_ENTITY,&format!("Thecertificateon{}wasnotissuedbyCyberHunter-Panel(issuer:{})')" "1"
+   "$(occ "$F_SSL" 'StatusCode::UNPROCESSABLE_ENTITY,&format!("Thecertificateon{}wasnotissuedbyopenKeel(issuer:{})')" "1"
 eq "F10b and this file holds exactly the five refusals that earn one" \
    "$(occ "$F_SSL" 'StatusCode::UNPROCESSABLE_ENTITY,')" "5"
 # The operator has to LEARN about a declined renewal, or a protected certificate
@@ -580,7 +580,7 @@ eq "F11 the declined renewal raises an alert" \
 eq "F12 the declined case has its own helper" \
    "$(occ "$F_SCAN" 'asyncfnssl_renewal_declined_alert(')" "1"
 # TWO declines now, and both are warnings worded as the operator's job: a
-# certificate CyberHunter - Panel did not issue, and a DNS-01 certificate whose Cloudflare
+# certificate openKeel did not issue, and a DNS-01 certificate whose Cloudflare
 # zone it cannot reach. The count is what stops a THIRD outcome being wired into
 # the warning wording without a decision - and `ssl-correctness` guards the other
 # direction, that neither decline borrows the failure helper.
@@ -737,7 +737,7 @@ eq "H9 the Common Name is used only when no SAN name was found" \
 # replacement certificate "under the site's SSL tab" - the hand-driven renew
 # refusal, the scanner's declined-renewal alert, and the DNS-01 renewal plan's
 # refusal. §F (above) pins all three, and they are RIGHT to refuse: renewing a
-# certificate CyberHunter - Panel did not issue replaces it.
+# certificate openKeel did not issue replaces it.
 #
 # Nothing rendered the tab they name. `SiteDetail.tsx` put EVERY SSL control,
 # the upload form included, inside the `else` branch of `{site.ssl_enabled ? …}`,
@@ -851,22 +851,22 @@ eq "I16 foreign_cert_issuer delegates rather than keeping a second copy" \
    "$(occ "$(subj "$HELP")" 'matchcert_provenance(&status){')" "1"
 
 echo
-echo "── J. Une émission à la fois par site, et le vhost suit la base ─────────────"
-# rc.4 : POST /api/sites lance une émission en tâche de fond ; un clic sur le
-# bouton SSL pendant ce temps plaçait une seconde commande ACME pour le même
-# domaine (422), et le site restait `ssl_enabled = true` derrière un vhost sans
-# `listen 443`. Cause du vhost : la tâche de création reconstruisait le vhost
-# depuis la ligne AVANT d'y écrire `ssl_enabled = true`, donc sans SSL.
+echo "── J. One issuance at a time per site, and the vhost follows the database ──"
+# rc.4: POST /api/sites starts an issuance in the background; a click on the SSL
+# button in the meantime placed a second ACME order for the same domain (422),
+# and the site stayed `ssl_enabled = true` behind a vhost without `listen 443`.
+# Cause of the vhost: the creation task rebuilt the vhost from the row BEFORE
+# writing `ssl_enabled = true` to it, hence without SSL.
 
-# Corps d'une fonction, commentaires retirés puis aplati comme `subj`. Compte
-# les accolades à partir de la ligne qui porte le motif (-F).
+# Body of a function, comments removed then flattened like `subj`. Counts the
+# braces from the line that holds the pattern (-F).
 fbody() {
   sed -E -e 's://.*$::' "$1" | awk -v pat="$2" '
     !on && index($0, pat) { on=1 }
     on { print; n += gsub(/\{/, "{"); n -= gsub(/\}/, "}"); if (seen && n <= 0) exit; if (n > 0) seen=1 }
   ' | tr -d ' \n\\'
 }
-# Vrai si $2 apparaît avant $3 dans $1 (les deux présents).
+# True if $2 appears before $3 in $1 (both present).
 precedes() {
   case "$1" in *"$2"*) ;; *) return 1 ;; esac
   case "$1" in *"$3"*) ;; *) return 1 ;; esac
@@ -884,8 +884,8 @@ for f in "$LOCKF" "$ERRF" "$ADAPPS" "$AGIT"; do
 done
 F_LOCK=$(subj "$LOCKF")
 
-# La tâche de création : verrou à chaque tentative, budget long, et la
-# reconstruction APRÈS l'UPDATE qui pose `ssl_enabled = true`.
+# The creation task: lock on each attempt, long budget, and the rebuild AFTER
+# the UPDATE that sets `ssl_enabled = true`.
 eq "J1 each creation-time attempt takes the site's issuance lock" \
    "$(occ "$F_SITES" 'crate::services::issuance_lock::begin(site_id,crate::services::issuance_lock::ISSUANCE_WAIT,')" "1"
 eq "J2 the creation-time order uses the long HTTP-01 budget, not the 60s one" \
@@ -899,7 +899,7 @@ eq "J4 the creation-time task rebuilds after success AND after a failed attempt"
 eq "J5 a finished issuance stops the creation-time retries" \
    "$(occ "$F_SITES" 'Err(crate::services::issuance_lock::Blocked::AlreadyIssued)=>{')" "1"
 
-# Les portes interactives : attente bornée, relecture, 409 codé.
+# The interactive doors: bounded wait, re-read, coded 409.
 eq "J6 provision, provision_dns01 and renew_for_site take the lock (3 calls + definition)" \
    "$(occ "$F_SSL" 'begin_interactive_issuance(')" "4"
 eq "J7 only the first-issuance doors re-read ssl_enabled after the wait" \
@@ -927,7 +927,7 @@ D01=$(fbody "$SSL" "pub(crate) async fn renew_over_dns01(")
 check "J17 renew_over_dns01 never takes the lock (three callers already hold it)" \
    '[ -n "$D01" ] && [ "$(occ "$D01" "issuance_lock")$(occ "$D01" "begin_interactive_issuance")" = "00" ]'
 
-# Les renouvellements sans opérateur : pas d'attente, reprise plus tard.
+# The unattended renewals: no waiting, picked up again later.
 eq "J18 the auto-healer renewal skips a site being issued, without waiting" \
    "$(occ "$F_HEAL" 'crate::services::issuance_lock::begin(*site_id,Duration::ZERO,')" "1"
 eq "J19 the security scanner renewal skips a site being issued, without waiting" \
@@ -935,7 +935,7 @@ eq "J19 the security scanner renewal skips a site being issued, without waiting"
 eq "J20 both unattended loops rebuild after a failed renewal" \
    "$(occ "$F_HEAL" 'rebuild_vhost_after_failed_renewal(')$(occ "$F_SCAN" 'rebuild_vhost_after_failed_renewal(')" "11"
 
-# L'agent : le verrou de site couvre la commande ACME jusqu'au vhost.
+# The agent: the site lock covers the ACME order through to the vhost.
 ENABLE=$(fbody "$ASSL" "pub async fn enable_ssl_for_site(")
 check "J21 enable_ssl_for_site is handed the held lock and never re-takes it (not reentrant)" \
    '[ -n "$ENABLE" ] && [ "$(occ "$ENABLE" "held:&crate::site_lock::SiteGuard,")" = "1" ] && [ "$(occ "$ENABLE" "lock_site(")" = "0" ]'

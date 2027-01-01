@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # vuln-scanner-alerts-pin-e2e.sh - CVE scanner, batch 2 (alerts and exceptions), backend
 #
-# Contract: conception/13-scanner-cve-lots2-5-contrat.md, "Lot 2". This suite
+# This suite
 # freezes what a later change could quietly undo:
 #
 #   §A  the migration: vuln_exceptions (one per target and CVE, a bounded

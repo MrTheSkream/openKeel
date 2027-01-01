@@ -48,7 +48,7 @@ strip() { sed 's://.*::' "$1"; }
 EXEC_SRC=$(strip "$EXEC")
 ROUTES_SRC=$(strip "$ROUTES")
 # The volume leg of execute_policy, from its guard to the mail and DNS legs.
-VOL_LEG=$(sed -n '/if policy.backup_volumes && owner_is_admin/,/Mail and DNS (lot 3)/p' "$EXEC" | sed 's://.*::')
+VOL_LEG=$(sed -n '/if policy.backup_volumes && owner_is_admin/,/Mail and DNS (batch 3)/p' "$EXEC" | sed 's://.*::')
 
 echo "── A. the column, in a new migration ──"
 
@@ -181,8 +181,8 @@ if grep -qE 'WHERE id = \$1 AND user_id = \$2' <<<"$FN_LIST"; then
 else
   bad "the listing reads a policy without checking its owner"
 fi
-if grep -q "Données d'applications exclues" "$FE"; then
-  ok "the policy form has the \"Données d'applications exclues\" section"
+if grep -q "Excluded application data" "$FE"; then
+  ok "the policy form has the \"Excluded application data\" section"
 else
   bad "the exclusion section is gone from the policy form"
 fi

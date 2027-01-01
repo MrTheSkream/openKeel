@@ -542,7 +542,7 @@ INLINE=$(printf '%s\n%s\n' "$DEDUP_H" "$DEDUP_S" | grep -E '"ssl_renewal_failure
 # elsewhere. Reusing BLOCKED instead would have kept this number at five and
 # given two opposite messages about the same site one dedup subject, which is the
 # suppression defect v2.154.0 shipped to fix.
-# 6 -> 7 with conception 14: MAIL_HOST_FAILED, raised from services/mail_host_cert.rs
+# 6 -> 7 with the mail host certificates: MAIL_HOST_FAILED, raised from services/mail_host_cert.rs
 # when issuing a mail.<d> certificate failed (suffixed with the mail domain id,
 # since that alert carries no site_id). Not a healer/scanner loop subject either.
 if [ "$KEYDEFS" -eq 7 ] && [ "$INLINE" -eq 0 ]; then

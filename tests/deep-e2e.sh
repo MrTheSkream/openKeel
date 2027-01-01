@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# CyberHunter - Panel Deep E2E Test Suite
+# openKeel Deep E2E Test Suite
 # Tests edge cases, advanced features, and failure modes.
 #
 # Usage: bash tests/deep-e2e.sh <host> [port]
@@ -42,7 +42,7 @@ api_get_status() { curl -s -o /dev/null -w "%{http_code}" -H "$(auth_header)" "$
 api_post_status() { curl -s -o /dev/null -w "%{http_code}" -H "$(auth_header)" -X POST "${API}$1" -H "Content-Type: application/json" -d "$2" 2>/dev/null; }
 
 echo ""
-echo -e "${BOLD}CyberHunter - Panel Deep E2E Test Suite${NC}"
+echo -e "${BOLD}openKeel Deep E2E Test Suite${NC}"
 echo -e "Target: ${BASE}"
 echo ""
 

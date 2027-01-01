@@ -229,7 +229,7 @@ RWP=$(code_lines "$UNIT" | sed -n 's/^ReadWritePaths=//p' | head -1)
 if [ -z "$RWP" ]; then
   bad "$UNIT has no ReadWritePaths= line - this check cannot see the sandbox at all"
 else
-  # Paths present on any Linux box before CyberHunter - Panel touches it, or created by
+  # Paths present on any Linux box before openKeel touches it, or created by
   # the package manager as a dependency of a step that must already have run.
   ALWAYS='/var/www /var/log /opt /etc/systemd/system /etc/nginx'
   unguarded=""

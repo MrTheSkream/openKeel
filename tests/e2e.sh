@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# CyberHunter - Panel E2E Test Suite
+# openKeel E2E Test Suite
 # Tests every critical path against a fresh install.
 #
 # Usage: bash tests/e2e.sh <host> [port]
@@ -91,7 +91,7 @@ api_get_status() {
 }
 
 echo ""
-echo -e "${BOLD}CyberHunter - Panel E2E Test Suite${NC}"
+echo -e "${BOLD}openKeel E2E Test Suite${NC}"
 echo -e "Target: ${BASE}"
 echo -e "Date: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 echo ""

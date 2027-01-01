@@ -245,8 +245,9 @@ DOORS=$(for f in "$ROUTES"/*.rs; do
       my $name = $1;
       my $start = pos($_);
       my $rest = substr($_, $start);
-      # body = up to the next top-level `pub async fn` / `pub fn` / end of file
-      my ($body) = $rest =~ /^(.*?)(?=\npub (?:async )?fn |\z)/s;
+      # body = up to the next top-level `pub async fn` / `pub fn` / test module /
+      # end of file. A test that names the issuer does not make a door.
+      my ($body) = $rest =~ /^(.*?)(?=\npub (?:async )?fn |\n#\[cfg\(test\)\]|\z)/s;
       next unless defined $body;
       next unless $body =~ /issue_session(?:_pub)?\s*\(/
                || $body =~ /"token=\{token\}/;

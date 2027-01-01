@@ -10,7 +10,7 @@
 #      way - neither can report a new advisory - so both directions are pinned,
 #      along with there being exactly ONE allowlist.
 #   B. A site is installed at the scheme it can actually serve.
-#   C. …and the promotion to HTTPS only ever touches the URL CyberHunter - Panel itself set.
+#   C. …and the promotion to HTTPS only ever touches the URL openKeel itself set.
 #   D. A certificate that stops renewing is announced, not just logged.
 #   E. The installer does not read "I could not ask systemd" as "the service
 #      failed" - which aborted a real fresh install four steps from the end.
@@ -205,12 +205,12 @@ mkreport "GHSA-qwww-vcr4-c8h2" "high" "react-router"
 check "the retired react-router waiver no longer excuses it" "$(run_gate)" "1"
 
 # ...and the reason it no longer needs excusing: we ship the fixed version. Read
-# from the LOCKFILES, which are what actually gets installed, in BOTH frontends.
+# from the LOCKFILE, which is what actually gets installed.
 #
 # RAW ON PURPOSE: a lockfile is JSON, it has no comment syntax, and this arm
 # parses it as data rather than grepping it. There is nothing here for a stripper
 # to remove and running one would only risk corrupting the parse.
-for lock in panel/frontend/package-lock.json website/client/package-lock.json; do
+for lock in panel/frontend/package-lock.json; do
   v=$(node -e "try{process.stdout.write(require('$REPO/$lock').packages['node_modules/react-router'].version)}catch(e){}" 2>/dev/null)
   if [ -n "$v" ] && [ "$(printf '%s\n7.18.2\n' "$v" | sort -V | head -1)" = "7.18.2" ]; then
     ok "$(basename "$(dirname "$lock")") locks react-router $v (>= 7.18.2, the fix)"
@@ -383,7 +383,7 @@ else
 fi
 
 echo
-echo "── C: the promotion only ever touches the URL CyberHunter - Panel itself set ──"
+echo "── C: the promotion only ever touches the URL openKeel itself set ──"
 
 # Extracted so it can be tested at all - the surrounding function shells out to
 # wp-cli. A settable canonical URL is a site-takeover primitive, so the guard

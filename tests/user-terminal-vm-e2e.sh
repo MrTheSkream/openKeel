@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # user-terminal-vm-e2e.sh - feature 09 (user terminal), contract A-8.
 #
-# End-to-end, against the lab VM, from the Windows host (Git Bash). Covers §8
-# and §9 of conception/09-terminal-utilisateur.md:
+# End-to-end, against the lab VM, from the Windows host (Git Bash). Covers:
 #
 #   §1 refusals: dp_ key, non-admin, admin without TOTP in this session, admin
 #      without a mapping, mapping to root / uid < 1000, replayed ticket, wrong
@@ -25,7 +24,7 @@
 #   - a non-admin account; a dp_ API key of the admin; optionally a site id.
 #
 # SECRETS are read from files and never printed. Directory $UT_SECRETS
-# (default lab/secrets/user-terminal), one value per file:
+# (default .test-secrets/user-terminal), one value per file:
 #   panel_url          https://<vm-ip>:8443
 #   ssh_target         lab@<vm-ip>          (key: ~/.ssh/dockpanel_lab, passwordless sudo)
 #   admin_email  admin_password  admin_totp_secret (base32)
@@ -41,7 +40,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-SECRETS="${UT_SECRETS:-lab/secrets/user-terminal}"
+SECRETS="${UT_SECRETS:-.test-secrets/user-terminal}"
 [ -d "$SECRETS" ] || { echo "missing secrets directory $SECRETS"; exit 2; }
 command -v python3 >/dev/null || { echo "python3 is required"; exit 2; }
 python3 -c 'import websockets' 2>/dev/null || { echo "pip install websockets"; exit 2; }

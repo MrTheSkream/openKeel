@@ -86,7 +86,7 @@ echo "── 2: the other two shipped templates repeat their OWN parent set ─�
 # The parent sets differ per file (the panel vhost declares seven, these two
 # declare five and four), so "N of 7" is the wrong frame - each /assets/ block
 # is measured against the server block it actually sits in.
-for f in panel/frontend/nginx.conf website/client/nginx.conf; do
+for f in panel/frontend/nginx.conf; do
     CONF="$REPO/$f"
     PARENT=$(grep -oE '^    add_header [A-Za-z-]+' "$CONF" | awk '{print $2}' | sort -u)
     A=$(block '^    location /assets/ [{]' "$CONF")

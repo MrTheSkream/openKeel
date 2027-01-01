@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# CyberHunter - Panel - pins for the two update-subsystem defects closed at s282.
+# openKeel - pins for the two update-subsystem defects closed at s282.
 #
 # 1. RESTORE (s231): a failure in a post-commit stage must not restart the
 #    still-installed NEWER dockpanel-api on top of a database that has just been

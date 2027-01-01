@@ -104,7 +104,7 @@ code "$SETUP" 'DOCKPANEL_VERSION' \
      "install_release_binaries reads the pin instead of ignoring it"
 code "$SETUP" 'Pinned release' \
      "and says so, rather than printing a version it did not install"
-code "$SETUP" 'CYBERHUNTER_RELEASE_DIR' \
+code "$SETUP" 'OPENKEEL_RELEASE_DIR' \
      "a release install reads the release placed on the box (10: nothing is fetched)"
 code "$INSTALL" 'git clone .*-b "\$VERSION"' \
      "install.sh still selects the tree by the same variable"
