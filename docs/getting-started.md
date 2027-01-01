@@ -1,14 +1,14 @@
 # Getting Started
 
-## What is CyberHunter - Panel?
+## What is openKeel?
 
-CyberHunter - Panel is a free, self-hosted, Docker-native server management panel built in Rust. It lets you manage sites, databases, Docker apps, SSL certificates, backups, email, DNS, and security from a single web interface or CLI. It installs in under 60 seconds, the panel services themselves idle at about ~49MB of RAM (about ~109MB total with the bundled PostgreSQL), and it runs on x86_64 and ARM64 servers with no subscriptions or artificial limits.
+openKeel is a free, self-hosted, Docker-native server management panel built in Rust. It lets you manage sites, databases, Docker apps, SSL certificates, backups, email, DNS, and security from a single web interface or CLI. The panel services themselves idle at about 49MB of RAM (about 109MB total with the bundled PostgreSQL), and it runs on x86_64 and ARM64 servers with no subscriptions or artificial limits.
 
 ## System Requirements
 
 | Requirement | Minimum | Recommended |
 |-------------|---------|-------------|
-| **OS** | Ubuntu 20.04+, Debian 11+, CentOS 9+, Rocky Linux 9+, AlmaLinux 9+, Fedora 39+ | Ubuntu 22.04 LTS |
+| **OS** | Ubuntu 22.04, Debian 12 | Ubuntu 24.04 LTS |
 | **Architecture** | x86_64 or ARM64 (aarch64) | x86_64 |
 | **RAM** | 512 MB | 1 GB+ |
 | **Disk** | 10 GB | 20 GB+ |
@@ -16,58 +16,42 @@ CyberHunter - Panel is a free, self-hosted, Docker-native server management pane
 
 Docker and Nginx are installed automatically if not already present.
 
-> **On the RHEL family (CentOS, Rocky, AlmaLinux, Fedora)** the panel, sites, PHP, SSL,
-> Docker apps and the **optional-service installers** all work, and the installer configures
-> firewalld and SELinux for you. Redis, Node.js, PowerDNS, the WAF, Cloudflare Tunnel,
-> Composer, Fail2Ban and PHP extensions were each installed from the panel on Rocky 9.8.
-> Two deliberate exceptions remain: the **mail server** still refuses on RPM (the packages
-> resolve, but its configuration layout has not been driven there yet), and **UFW** refuses
-> on any box already running firewalld - installing it would create a second rule set that
-> nothing consults, so the panel opens ports through firewalld instead. Both say so plainly
-> rather than failing obscurely.
+openKeel is tested on Ubuntu 22.04 and 24.04. CentOS, Rocky, AlmaLinux and Fedora 9 or newer
+are supported by the code inherited from DockPanel but are not tested here: the mail server and
+Apache are not available on them.
 
 ## Installation
 
-Run a single command on a fresh VPS:
+On a fresh server:
 
 ```bash
-curl -sL https://dockpanel.dev/install.sh | sudo bash
+curl -fsSLO https://github.com/MrTheSkream/openKeel/releases/latest/download/install.sh
+sudo bash install.sh
 ```
 
-The installer will:
+The installer:
 
-1. Detect your OS and package manager
-2. Install Docker, Nginx, PHP-FPM, Certbot, UFW, and Fail2Ban
-3. Clone the CyberHunter - Panel repository to `/opt/dockpanel`
-4. Build and start the agent, API, and frontend services
-5. Configure Nginx as a reverse proxy on port 8443
+1. picks the latest stable release, or the one you name with `DOCKPANEL_VERSION`
+2. downloads it and checks every file against the release's `checksums.txt`
+3. installs Docker, Nginx, PHP-FPM, Certbot and a firewall when they are missing
+4. starts the agent, the API and the web interface on port 8443
 
-On ARM64 servers with less than 2GB RAM, the installer automatically uses pre-built binaries instead of compiling from source.
-
-To use pre-built binaries on any architecture (faster, no Rust toolchain needed):
+Nothing is compiled on the server. To install a specific version, pre-releases included:
 
 ```bash
-INSTALL_FROM_RELEASE=1 curl -sL https://dockpanel.dev/install.sh | sudo bash
+TAG=v3.1.0-rc.15        # any tag from the Releases page
+curl -fsSLO https://github.com/MrTheSkream/openKeel/releases/download/$TAG/install.sh
+sudo DOCKPANEL_VERSION=$TAG bash install.sh
 ```
 
-Or clone and run manually:
+To get a trusted certificate straight away, point a domain at the server first and pass it:
 
 ```bash
-git clone https://github.com/ovexro/dockpanel.git /opt/dockpanel
-cd /opt/dockpanel
-sudo bash scripts/setup.sh
+sudo PANEL_DOMAIN=panel.example.com bash install.sh
 ```
 
-To install a specific release rather than the newest one, set `DOCKPANEL_VERSION` to a
-release tag. It selects both the source tree and the binaries, so the two cannot drift
-apart:
-
-```bash
-DOCKPANEL_VERSION=v2.34.2 curl -sL https://dockpanel.dev/install.sh | sudo bash
-```
-
-Before 2.35.0 this variable chose the source tree only and the binaries were always the
-newest release, so a pinned install ended up mismatched.
+> The `dockpanel` command, services and folders keep the name of the project openKeel was
+> forked from, so existing servers keep working.
 
 ## First Login
 
@@ -77,7 +61,7 @@ newest release, so a pinned install ended up mismatched.
    self-signed one rather than serving the account-creation form over plain HTTP
 3. You will see the account creation screen
 4. Enter your email and password to create the admin account
-5. You are signed in to the CyberHunter - Panel dashboard
+5. You are signed in to the openKeel dashboard
 
 If you installed with `PANEL_DOMAIN=your-domain.com`, the panel is at `https://your-domain.com`
 on the standard HTTPS port with a trusted Let's Encrypt certificate, and none of the above applies.
@@ -86,15 +70,15 @@ on the standard HTTPS port with a trusted Let's Encrypt certificate, and none of
 
 After your first login, here is what to do next:
 
-- [ ] **Create your first site** -- Go to Sites, click New Site, enter a domain, and choose a runtime (static, PHP, Node.js, or Python). CyberHunter - Panel configures Nginx and provisions SSL automatically.
-- [ ] **Deploy a Docker app** -- Go to Docker Apps, browse 147 one-click templates across 14 categories (AI, CMS, databases, media, monitoring, and more), and deploy one with a single click.
-- [ ] **Enable 2FA** -- Go to Settings and enable TOTP two-factor authentication. Save the 10 recovery codes somewhere safe.
-- [ ] **Set up backups** -- Go to Backups and create a backup schedule. Optionally configure an S3-compatible remote destination.
-- [ ] **Run diagnostics** -- Check the Dashboard for your server health score, or run `dockpanel diagnose` from the terminal to identify any issues.
+- [ ] **Create your first site**: Go to Sites, click New Site, enter a domain, and choose a runtime (static, PHP, Node.js, or Python). openKeel configures Nginx and provisions SSL automatically.
+- [ ] **Deploy a Docker app**: Go to Docker Apps, browse 147 one-click templates across 14 categories (AI, CMS, databases, media, monitoring, and more), and deploy one with a single click.
+- [ ] **Enable 2FA**: Go to Settings and enable TOTP two-factor authentication. Save the 10 recovery codes somewhere safe.
+- [ ] **Set up backups**: Go to Backups and create a backup schedule. Optionally configure an S3-compatible remote destination.
+- [ ] **Run diagnostics**: Check the Dashboard for your server health score, or run `dockpanel diagnose` from the terminal to identify any issues.
 
 ## DNS Setup
 
-To serve a site from your CyberHunter - Panel server, point your domain's DNS to the server.
+To serve a site from your openKeel server, point your domain's DNS to the server.
 
 1. Log in to your domain registrar or DNS provider (Cloudflare, Namecheap, Route53, etc.)
 2. Create an **A record** pointing your domain to your server's public IP address:
@@ -116,6 +100,6 @@ TTL: Auto
 ```
 
 4. Wait for DNS propagation (usually 1-5 minutes, up to 48 hours in rare cases)
-5. Create the site in CyberHunter - Panel with the matching domain -- SSL will be provisioned automatically via Let's Encrypt
+5. Create the site in openKeel with the matching domain: SSL will be provisioned automatically via Let's Encrypt
 
-CyberHunter - Panel also has built-in DNS management for Cloudflare and PowerDNS if you want to manage DNS records directly from the panel.
+openKeel also has built-in DNS management for Cloudflare and PowerDNS if you want to manage DNS records directly from the panel.

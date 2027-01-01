@@ -2,7 +2,7 @@
 
 ## Log Locations
 
-CyberHunter - Panel services run via systemd. View their logs with `journalctl`:
+openKeel services run via systemd. View their logs with `journalctl`:
 
 ```bash
 # Agent logs
@@ -53,7 +53,7 @@ tail -50 /var/log/mail.log
 
 ### Panel shows 502 Bad Gateway
 
-**Cause**: The CyberHunter - Panel agent is not running.
+**Cause**: The openKeel agent is not running.
 
 **Fix**:
 
@@ -111,7 +111,7 @@ outgoing notifications and runbooks - it simply is not what gates the cookie.
    ls -la /var/www/example.com/public/
    ```
 
-2. If the directory is empty, CyberHunter - Panel should have created a default `index.html`. Re-create the site from the panel.
+2. If the directory is empty, openKeel should have created a default `index.html`. Re-create the site from the panel.
 
 3. Check DNS is pointing to this server:
    ```bash
@@ -162,7 +162,7 @@ grep fastcgi_pass /etc/nginx/sites-available/example.com
 
 **Cause**: Let's Encrypt cannot verify domain ownership.
 
-Before working through this list, check the SSL card on the site itself. CyberHunter - Panel evaluates the DNS prerequisite before it will attempt issuance, and says which of these it is - see [What CyberHunter - Panel checks for you](guides/prerequisites.md). If the button is disabled, the reason is on screen.
+Before working through this list, check the SSL card on the site itself. openKeel evaluates the DNS prerequisite before it will attempt issuance, and says which of these it is - see [What openKeel checks for you](guides/prerequisites.md). If the button is disabled, the reason is on screen.
 
 **Fix**:
 
@@ -239,7 +239,7 @@ sudo bash /opt/dockpanel/scripts/update.sh
 **Fix**:
 
 ```bash
-# Enable all CyberHunter - Panel services
+# Enable all openKeel services
 systemctl enable dockpanel-agent
 systemctl enable dockpanel-api
 
@@ -309,7 +309,7 @@ Go to Security > Diagnostics for a full diagnostic report.
 ## Restarting Services
 
 ```bash
-# Restart all CyberHunter - Panel services
+# Restart all openKeel services
 systemctl restart dockpanel-agent
 systemctl restart dockpanel-api
 
@@ -326,22 +326,13 @@ systemctl restart docker
 docker restart CONTAINER_ID
 ```
 
-## Updating CyberHunter - Panel
+## Updating openKeel
 
-```bash
-sudo bash /opt/dockpanel/scripts/update.sh
-```
+In the panel, open **Telemetry, Updates**, then **Check now** and install. A snapshot is taken
+first, and the previous version comes back on its own if the new one does not start.
 
-The update script pulls the latest code, rebuilds binaries, updates systemd service files, creates any new required directories, and restarts services with zero-downtime rollback if the health check fails.
+## Getting help
 
-For servers using pre-built binaries:
-
-```bash
-INSTALL_FROM_RELEASE=1 sudo bash /opt/dockpanel/scripts/update.sh
-```
-
-## Getting Help
-
-- **GitHub Issues**: [github.com/ovexro/dockpanel/issues](https://github.com/ovexro/dockpanel/issues) -- Report bugs or request features
-- **Discussions**: Use GitHub Issues for questions and community support
-- **Email**: hello@dockpanel.dev for priority support inquiries
+Open an issue on [GitHub](https://github.com/MrTheSkream/openKeel/issues) with the version, your
+system and the relevant logs. For a security problem, follow [SECURITY.md](https://github.com/MrTheSkream/openKeel/blob/main/SECURITY.md)
+instead.

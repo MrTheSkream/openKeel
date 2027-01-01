@@ -369,7 +369,7 @@ certificate's issuer first and refuses by name:
 
 ```
 Refusing to issue a Let's Encrypt certificate for example.com: the certificate
-already installed there was issued by DigiCert Inc, not by CyberHunter - Panel, and
+already installed there was issued by DigiCert Inc, not by openKeel, and
 ordering would overwrite it. Renew it wherever it was issued, or pass --force if
 you intend to replace it.
 ```

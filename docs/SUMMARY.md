@@ -2,8 +2,7 @@
 
 - [Getting Started](getting-started.md)
 - [Configuration](CONFIGURATION.md)
-- [What CyberHunter - Panel checks for you](guides/prerequisites.md)
-- [How CyberHunter - Panel is tested](testing.md)
+- [What openKeel checks for you](guides/prerequisites.md)
 - [Guides]()
   - [Databases](guides/databases.md)
   - [Getting files onto a site](guides/file-uploads.md)
@@ -12,7 +11,7 @@
   - [Email](guides/email.md)
   - [Multi-Server](guides/multi-server.md)
   - [MCP Server](guides/mcp.md)
-  - [Déployer par l'API avec une clé dp_](guides/deploiement-claude.md)
+  - [Deploy with the API](guides/deploy-with-the-api.md)
   - [Backups](guides/backups.md)
   - [Backup Manager](guides/backup-orchestrator.md)
   - [Monitoring & Alerting](guides/monitoring.md)

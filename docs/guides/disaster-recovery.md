@@ -1,6 +1,6 @@
 # Disaster Recovery Guide
 
-How to bring a CyberHunter - Panel server back on a new machine from its off-site panel
+How to bring a openKeel server back on a new machine from its off-site panel
 snapshots, then put its sites, databases, app data, mail and DNS back. Setting up the off-site
 snapshots themselves is described in [Backups](backups.md#off-site-panel-snapshots-disaster-recovery).
 
@@ -47,7 +47,7 @@ exactly that release:
 
 ```bash
 TAG=v<from_version>          # for example v2.47.3
-curl -fsSLO https://github.com/MrTheSkream/cyberhunter-panel/releases/download/$TAG/install.sh
+curl -fsSLO https://github.com/MrTheSkream/openKeel/releases/download/$TAG/install.sh
 sudo DOCKPANEL_VERSION=$TAG bash install.sh
 ```
 

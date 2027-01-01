@@ -1,6 +1,6 @@
 # Databases
 
-CyberHunter - Panel runs each managed database in its own Docker container, deliberately
+openKeel runs each managed database in its own Docker container, deliberately
 isolated from everything else on the box. That isolation is the reason most
 questions about databases have surprising answers, so this guide leads with it.
 
@@ -58,7 +58,7 @@ two of them mean less than they look like they mean.
   also embedded in the connection string shown above the fields. Treat that
   connection string as a secret.
 - **Internal Host** - `dockpanel-db-<name>`, which is the **Docker container's
-  name**. Use it with `docker exec`, `docker logs`, or the CyberHunter - Panel CLI. It is
+  name**. Use it with `docker exec`, `docker logs`, or the openKeel CLI. It is
   not a hostname you can connect to from anywhere.
 
 ## Connecting to a database

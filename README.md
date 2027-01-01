@@ -1,307 +1,125 @@
-<h1 align="center">CyberHunter - Panel</h1>
+<p align="center"><img src="assets/banner.png" alt="openKeel: your sites, apps, mail and backups, run from one panel on your own server."></p>
 
-<p align="center">
-  <strong>A free, self-hosted server management panel, written in Rust.</strong><br>
-  Panel services run on <strong>~49MB of RAM</strong>. 840 HTTP routes. 147 app templates. 4837 regression assertions. ~57MB binaries. Zero subscriptions.
-</p>
+<div align="center">
 
-<p align="center">
-  <a href="https://github.com/MrTheSkream/cyberhunter-panel/releases">Releases</a> &bull;
-  <a href="CHANGELOG.md">Changelog</a> &bull;
-  <a href="FEATURES.md">Features</a> &bull;
-  <a href="LICENSE">License: AGPL v3</a>
-</p>
+[![Checks](https://github.com/MrTheSkream/openKeel/actions/workflows/checks.yml/badge.svg)](https://github.com/MrTheSkream/openKeel/actions/workflows/checks.yml)
+[![Licence: AGPL-3.0](https://img.shields.io/badge/licence-AGPL--3.0-16a34a)](LICENSE)
+![Written in Rust](https://img.shields.io/badge/written%20in-Rust-b7410e)
+![Ubuntu 22.04 and 24.04](https://img.shields.io/badge/Ubuntu-22.04%20%7C%2024.04-e95420)
 
----
+**English** · [Français](README.fr.md)
 
-## What it is
+[Features](#features) · [Install](#install) · [Updates](#updates) · [Docs](#documentation) · [Changelog](CHANGELOG.md)
 
-CyberHunter - Panel is a fork of [DockPanel](https://github.com/ovexro/dockpanel), a
-Docker-native hosting panel written in Rust and React. It keeps everything DockPanel does
-(sites, databases, Docker apps, mail, DNS, backups, monitoring, security) and adds what was
-needed to move a shared-hosting server off HestiaCP: one IP per site, PHP settings per
-domain, Apache with `.htaccess`, a full HestiaCP import, antivirus, FTP, web statistics, and
-updates installed from the panel itself.
+</div>
 
-It is free software under the GNU Affero General Public License v3, like DockPanel. It is
-not affiliated with the DockPanel project, and its releases are published here, not by
-DockPanel.
+openKeel turns a plain Linux server into a place to host things: websites, Docker apps, databases, mail, backups and the monitoring that goes with them, from one web interface. Everything runs on your machine. No subscription, no account to create elsewhere.
 
-## Added in this fork
+> [!NOTE]
+> The latest versions are pre-releases. They run in production on the author's server, but keep a backup outside yours.
 
-- **Multi-IP** - Add extra IP addresses to the server from the panel (applied live
-  and kept across reboots), and give each site its own IP. A mail domain sends from the IP of
-  the site with the same name, with a matching HELO.
-- **PHP settings per domain** - Upload size, execution time, memory, process manager and
-  workers per site, plus isolation (`open_basedir`, `disable_functions`, private temp and
-  session directories) and a per-site PHP error log. Each pool is tested before PHP-FPM
-  reloads.
-- **Log in as a user** - An admin can open the panel as one of their users, see exactly what
-  that user sees, and return to their own session in one click. Every action taken that way
-  is logged under the user's name with the admin recorded alongside.
-- **Apache + .htaccess** - Optional per site: nginx stays in front (SSL, static files, WAF,
-  logs) and passes the rest to Apache, which honours the site's `.htaccess`. Debian and
-  Ubuntu only.
-- **HestiaCP import** - Import a `v-backup-user` archive: sites, certificates, databases,
-  mailboxes and FTP accounts, with the same passwords. The import can be run again and gives
-  a report per item.
-- **ClamAV antivirus** - Mail scanned through Rspamd's antivirus module, a nightly scan of
-  site files (schedule adjustable) and a manual scan per site. Detections are reported and
-  quarantined in one click; nothing is moved on its own. clamd keeps its signatures in RAM
-  (about 1.5 GB), so it is opt-in.
-- **FTP and disk quotas** - FTPS only (no plain-text FTP), using the site's existing SFTP
-  account and password. Disk usage of each site is measured, with alerts when it nears its
-  quota.
-- **Web statistics** - GoAccess reports per site, refreshed every hour (or on demand) and
-  kept for 12 months. They are shown inside the panel only, never on a public URL.
-- **User terminal** - A browser shell as a non-root Linux user, attached to a persistent
-  tmux session (for example one running Claude Code). Closing the tab or losing the
-  connection does not end it; you find it again when you reconnect.
-- **Updates from the interface** - Telemetry, Updates checks this repository's releases,
-  installs a new version after a snapshot, and can roll back. Stable and beta (pre-release)
-  channels. No GitHub account or token is needed (see [Updates](#updates)).
+<p align="center"><img src="assets/screenshots/dashboard.png" width="860" alt="The dashboard: load, memory, disk, sites and health"></p>
 
-## Requirements
+## Why openKeel
 
-- A fresh **Ubuntu 22.04 or 24.04** server (other distributions inherited from DockPanel may
-  work but are not what this fork is tested on).
-- **root** access (the installer runs with `sudo`).
-- x86_64. ARM64 only for releases that ship `-linux-arm64` binaries.
-
-## Install
-
-Releases are published on this repository's
-[Releases page](https://github.com/MrTheSkream/cyberhunter-panel/releases). No GitHub
-account and no token are needed.
-
-**While only pre-releases exist** (`vX.Y.Z-rc.N`), take `install.sh` from the tag itself,
-because `releases/latest` never points at a pre-release:
-
-```bash
-TAG=vX.Y.Z-rc.N        # the tag shown on the Releases page
-curl -fsSLO https://github.com/MrTheSkream/cyberhunter-panel/releases/download/$TAG/install.sh
-sudo DOCKPANEL_VERSION=$TAG bash install.sh
-```
-
-**Once a stable release exists**, the latest one:
-
-```bash
-curl -fsSLO https://github.com/MrTheSkream/cyberhunter-panel/releases/latest/download/install.sh
-sudo bash install.sh
-```
-
-`install.sh`:
-
-1. picks the latest stable release, or the one named by `DOCKPANEL_VERSION` (a pre-release is
-   only installed when you name it);
-2. downloads that release's `checksums.txt` over https and checks its format strictly;
-3. downloads every file it installs and checks its SHA-256 against `checksums.txt`. Any
-   mismatch or missing file stops the install;
-4. unpacks the release source into `/opt/dockpanel` and runs its `setup.sh`. Nothing is
-   compiled on the server.
-
-Then open `https://YOUR_SERVER_IP:8443` and create your admin account. Without a domain the
-panel serves a self-signed certificate, so your browser warns once; it is there so the admin
-password you create is encrypted on the way to the server. Point a domain at the server and
-pass `PANEL_DOMAIN=your.domain` to get a trusted Let's Encrypt certificate instead.
-
-## Updates
-
-Once installed, the panel updates itself from **Telemetry, Updates**: "Check now", then
-install. It reads this repository's releases anonymously, checks every file against the
-release's `checksums.txt` (same checks as `install.sh`), takes a snapshot first, and restores
-the previous binaries if the panel does not come back.
-
-A token is optional. It is only needed if you point the panel at a private release
-repository of your own.
-
-## Releases are not signed
-
-There is no signature on these releases. `checksums.txt` comes from the same release as the
-files it lists: it proves that a download is complete and intact, not who published it.
-
-Someone who took control of the GitHub account that publishes this repository could publish a
-modified release, with matching checksums, and every panel would install it as root. Trust in a
-release therefore rests on the security of that GitHub account (two-factor authentication,
-keys, scoped tokens).
-
-## Check install.sh before running it
-
-`install.sh` is listed in the `checksums.txt` of each release. To check that your copy matches
-the release it came from:
-
-```bash
-TAG=vX.Y.Z-rc.N        # the release you are installing
-BASE=https://github.com/MrTheSkream/cyberhunter-panel/releases/download/$TAG
-curl -fsSLO "$BASE/install.sh"
-curl -fsSLO "$BASE/checksums.txt"
-
-sha256sum -c --ignore-missing checksums.txt
-# must print: install.sh: OK
-
-sudo DOCKPANEL_VERSION=$TAG bash install.sh
-```
-
-Use files from the same release (`releases/download/<tag>/`), not a mix of `latest` and a tag.
-This catches a corrupted download; it does not protect against a release replaced on GitHub
-(see above).
-
-## What a release contains
-
-| File | What it is |
-| --- | --- |
-| `cyberhunter-{agent,api,cli,mcp}-linux-amd64` | the binaries (x86_64) |
-| `cyberhunter-{agent,api,cli,mcp}-linux-arm64` | the binaries (ARM64), when built |
-| `cyberhunter-frontend.tar.gz` | the web interface |
-| `cyberhunter-source.tar.gz` | the complete source code of this version (`scripts/`, `panel/`, `LICENSE`) |
-| `install.sh` | the installer |
-| `checksums.txt` | SHA-256 of every file above |
+- **Sites and containers side by side.** Most panels do classic hosting or Docker. This one does both, on the same server, with the same certificates and backups.
+- **Made to leave another panel.** It imports a HestiaCP account, mailboxes and passwords included, and keeps what shared hosting relies on: `.htaccess`, FTP, PHP settings per domain, one IP per site.
+- **Backups you can trust.** They are encrypted, sent elsewhere, restored for real on a schedule to prove that they work, and the panel can rebuild itself from one.
+- **Light.** Four Rust binaries, about 65 MB of memory for the panel itself.
 
 ## Features
 
-Everything below is inherited from DockPanel and kept in this fork. The complete manifest is
-[FEATURES.md](FEATURES.md).
-
 ### Hosting
-- **Sites** - Static, PHP (8.1-8.5), Node.js, Python, reverse proxy. Automatic Nginx config, SSL, PHP-FPM pools.
-- **Databases** - MySQL/PostgreSQL in Docker. Built-in SQL browser, visual schema browser, scheduled dump/restore. Auto-cleanup on site delete.
-- **Docker Apps** - 147 templates across 14 categories (AI, CMS, Database, Media, Monitoring, and more). Compose stacks. Resource limits. GPU passthrough.
-- **Git Deploy** - Push-to-deploy. Atomic zero-downtime deploys (Capistrano-style). Nixpacks (30+ languages). Preview environments.
-- **WordPress Toolkit** - Multi-site dashboard, vulnerability scanning, security hardening, bulk updates.
-- **CMS Install** - WordPress, Laravel, Drupal, Joomla, Symfony, CodeIgniter - one click.
-- **Backups** - Scheduled, S3/SFTP remote destinations, one-click restore.
-- **Backup Orchestrator** - DB/volume backups, AES-256 encryption, restore verification, cross-resource policies, S3/SFTP/B2/GCS destinations, health dashboard.
-- **CDN** - BunnyCDN and Cloudflare CDN management. Cache purge, bandwidth stats, pull zone discovery.
-- **Image Optimization** - Server-side WebP/AVIF conversion per site.
-- **Secrets Manager** - AES-256-GCM encrypted vaults, version history, auto-inject to .env, masked API, CLI pull endpoint.
-- **Webhook Gateway** - Inbound endpoints with unique URLs, HMAC-SHA256/SHA1 verification, request inspector, route builder, retry/replay.
+- Static, PHP 8.1 to 8.5, Node.js and Python sites, or a reverse proxy to your own app, each with its certificate and HTTP/2
+- Apache with `.htaccess` for the sites that need it, PHP limits per domain, FTPS accounts, disk quotas, web statistics
+- MySQL, MariaDB and PostgreSQL with a browser for tables and queries
+- WordPress: updates and hardening for every site at once, and a warning for a short list of known plugin flaws
 
-### Operations
-- **Multi-Server** - Manage remote servers from one panel. Agent auto-registers.
-- **DNS** - Cloudflare + PowerDNS. Zone templates, propagation checker, DNSSEC. Cloudflare cache purge, security settings, `cloudflared` install/uninstall.
-- **Container Management** - Auto-sleep (stop idle containers), auto-update detection, per-user isolation policies.
-- **Mail** - Postfix + Dovecot + OpenDKIM. Webmail (Roundcube), spam filter (Rspamd), SMTP relay.
-- **Monitoring** - HTTP/TCP/ping uptime checks, SLA tracking, PagerDuty integration.
-- **Prometheus + Grafana** - Token-gated `/api/metrics` scrape endpoint (off by default) plus a drop-in [fleet dashboard](dashboards/dockpanel-grafana.json) covering CPU/memory/disk, GPU utilization/VRAM/temp/power, sites, and alerts. See [docs/guides/prometheus.md](docs/guides/prometheus.md).
-- **Incident Management** - Full lifecycle (investigating, identified, monitoring, resolved, postmortem), severity levels, timeline, affected components.
-- **Public Status Page** - Standalone dark-themed page at `/status`, component groups, email subscribers, overall status auto-computed from checks.
-- **Terminal** - Full SSH with tabs, themes, sharing, session recording.
+<p align="center">
+  <img src="assets/screenshots/sites.png" width="430" alt="The list of sites with their runtime, certificate and IP">
+  <img src="assets/screenshots/apps.png" width="430" alt="The catalogue of Docker apps">
+</p>
+
+### Apps
+- 147 Docker apps ready to deploy, your own Compose stacks, memory and CPU limits, GPU access
+- Git Deploy: a push builds and replaces the running version without a cut, with previews and a way back
+- A database or a Redis linked privately to an app, its variables filled in
+
+### Mail and DNS
+- Postfix, Dovecot, DKIM, a webmail and an antispam, with one certificate per mail domain
+- DNS at Cloudflare or on your own PowerDNS, with a check that the records are really visible
+- An outgoing relay for everything, or only for Microsoft mailboxes
+
+### Backups
+- Sites, databases, app data, mail and DNS, to S3, SFTP, Backblaze B2 or Google Cloud
+- Restore drills that prove a backup works, and a read-only account for a NAS to pull them
+- Disaster recovery: a fresh server rebuilt from one encrypted archive
 
 ### Security
-- **Passkey/WebAuthn** - Passwordless login with biometrics or security keys. Plus 2FA/TOTP with recovery codes.
-- **WAF** - ModSecurity3 + OWASP CRS v4 per site. Detection or prevention mode. Event viewer.
-- **CSP & Bot Protection** - Per-site Content Security Policy headers and bot rate limiting.
-- **Firewall** - UFW management with smart port opener.
-- **Fail2Ban** - View/ban/unban IPs, panel-specific jail.
-- **SSH Hardening** - Disable password/root login, change port - one click.
-- **Vulnerability Scanning** - File integrity, security headers, full-server audits.
-- **Per-Image CVE Scanning** - Scan every running Docker app's image with Anchore grype. Severity badge per app row on the Apps page. Scheduled background rescans (configurable interval). Soft deploy gate refuses images exceeding a critical/high/medium threshold - on template deploys, image changes, compose deploys and stacks alike. Grype installs self-contained into `/var/lib/dockpanel/scanners/` from the Settings UI. **Defaults to off** - opt in from Settings → Services → Image Vulnerability Scanning.
-- **Per-Image SBOM Generation** - Generate an SPDX 2.3 JSON SBOM for any deployed Docker app's image on demand (syft). Click "Download SBOM" in any app's scan drawer. Self-contained install at `/var/lib/dockpanel/scanners/syft`. **Defaults to off** - opt in from Settings → Services → SBOM Generation.
-- **Auto-Healing** - Restart crashed services, clean disk, renew expiring SSL, auto-sleep idle containers.
+- Passkeys and two-factor login, firewall, Fail2Ban, web application firewall, antivirus
+- A daily check of sites, images and the system against known vulnerabilities
+- Credentials are encrypted at rest with AES-256-GCM, and every sensitive action is logged
 
-### Developer Experience
-- **CLI** - `dockpanel status`, `sites`, `apps`, `diagnose`, `export`, `apply`
-- **MCP Server** - Read-only fleet introspection (~40 tools: sites, apps, databases, logs, security, monitors, alerts, and more) for AI agents over the Model Context Protocol. Opt-in, off by default, zero mutating tools.
-- **Infrastructure as Code** - Export/import server config as YAML. A Terraform/Pulumi-shaped provider API also exists for reading site/database inventory (see [FEATURES.md](FEATURES.md#withdrawn-claims) - its tokens don't yet authenticate).
-- **Smart Diagnostics** - 6 check categories with one-click fixes. Auto-optimization recommendations.
-- **File Manager** - Browse, edit, upload files from the browser.
-- **Command Palette** - Ctrl+K to navigate anywhere.
-- **Nginx FastCGI Cache** - Per-site toggle with smart bypass for logged-in users.
-- **Redis Object Cache** - Per-site isolated Redis DB with WP auto-config.
+<p align="center">
+  <img src="assets/screenshots/backups.png" width="430" alt="Backups: the archives of every site, each with its report and a restore drill">
+  <img src="assets/screenshots/security.png" width="430" alt="Security: score, firewall and scans">
+</p>
 
-### Themes & Layouts
-- **6 Themes** - Terminal (hacker green), Midnight (navy blue), Ember (warm amber), Arctic (light teal), Clean (light blue SaaS), Clean Dark (GitHub-dark).
-- **3 Layouts** - Sidebar (full sidebar nav), Compact (collapsible icon rail), Topbar (horizontal navbar).
+### Running it
+- Alerts by email, Slack, Discord or PagerDuty, uptime checks, incidents and a public status page
+- Several servers from one panel, resellers with their own branding, WHMCS
+- A terminal in the browser, a command line, an HTTP API, Prometheus metrics
+- A read-only MCP server, so that an assistant such as Claude can look at your server and explain what it sees
 
-### Business
-- **Reseller Accounts** - Admin → Reseller → User hierarchy with quotas.
-- **White-Label** - Custom logo, colors, panel name per reseller.
-- **OAuth/SSO** - Google, GitHub, GitLab login.
-- **Extension API** - Webhook events with HMAC signing.
-- **WHMCS Integration** - Provisioning, suspension, termination hooks. Auto-create users from billing.
-- **Migration Wizard** - Import from cPanel, HestiaCP. Plesk (beta).
+The complete list, and what it does not do: **[Features](FEATURES.md)**.
 
-## Architecture
+## Install
 
-```
-Browser → React 19 SPA → Nginx
-                           ├── /api/* → API (Rust/Axum)
-                           │              ├── PostgreSQL 16
-                           │              └── Agent (Unix socket / HTTPS)
-                           │                     └── Docker, Nginx, SSL, files, terminal
-                           └── /*     → Frontend (static files)
-```
-
-**4 Rust binaries**: Agent (~22MB), API (~25MB), CLI (~3.9MB), MCP server (~6.1MB, opt-in). Runtime RAM: ~35MB agent + ~14MB API ≈ 49MB for the panel itself; ~109MB with the bundled PostgreSQL. 17 supervised background services.
-
-| Component | Tech | Role |
-|-----------|------|------|
-| Agent | Rust/Axum | Root-level host operations (Docker, Nginx, SSL, files) |
-| API | Rust/Axum + SQLx | Auth, business logic, multi-server dispatch, background tasks |
-| CLI | Rust/Clap | Command-line interface for automation |
-| Frontend | React 19 + Vite + Tailwind 4 | Browser UI with 6 themes + 3 layouts |
-
-## Security
-
-Credentials are encrypted at rest with AES-256-GCM. All child processes run with sanitized environments. Per-image CVE scanning (grype) with optional deploy gating catches vulnerable images before they ship. Release integrity is covered in [Releases are not signed](#releases-are-not-signed). [SECURITY.md](SECURITY.md) covers vulnerability reporting.
-
-## CLI
+You need a fresh **Ubuntu 22.04 or 24.04** server (x86_64), root access and 2 GB of memory to be comfortable. Nothing is compiled on your server.
 
 ```bash
-dockpanel status              # Server status (CPU, RAM, disk)
-dockpanel sites               # List all sites
-dockpanel apps                # List Docker apps
-dockpanel diagnose            # Run smart diagnostics
-dockpanel export -o config.yml  # Export server config as YAML
-dockpanel apply config.yml    # Apply config (Infrastructure as Code)
+TAG=v3.1.0-rc.15
+curl -fsSLO https://github.com/MrTheSkream/openKeel/releases/download/$TAG/install.sh
+sudo DOCKPANEL_VERSION=$TAG bash install.sh
 ```
 
-## Uninstall
+Open `https://YOUR_SERVER_IP:8443` and create your admin account. The browser warns once, because without a domain the certificate is self-signed. With a domain already pointing at the server, add `PANEL_DOMAIN=panel.example.com` before `bash` to get a real one.
 
-```bash
-sudo bash /opt/dockpanel/scripts/uninstall.sh
+More in **[Getting started](docs/getting-started.md)**. To remove it: `sudo bash /opt/dockpanel/scripts/uninstall.sh`.
+
+## Updates
+
+In the panel: **Telemetry, Updates, Check now**. It takes a snapshot, checks every file, installs, and goes back by itself if the new version does not start.
+
+Coming from CyberHunter - Panel, the former name? Update as usual. Your server follows the new repository by itself.
+
+> [!IMPORTANT]
+> Releases are not signed. `checksums.txt` proves that a download is intact, not who published it: trust rests on the security of the GitHub account. See [SECURITY.md](SECURITY.md).
+
+## How it works
+
+```
+Browser ── nginx ─┬─ /      web interface (React)
+                  └─ /api   API (Rust) ─┬─ PostgreSQL
+                                        └─ agent (Rust, root) ── Docker, nginx, certificates, files
 ```
 
-## Development
-
-```bash
-git clone https://github.com/MrTheSkream/cyberhunter-panel.git && cd cyberhunter-panel
-
-# Start database
-docker run -d --name dockpanel-postgres \
-  -e POSTGRES_USER=dockpanel -e POSTGRES_PASSWORD=dockpanel -e POSTGRES_DB=dockpanel \
-  -p 5450:5432 postgres:16
-
-# Build
-cargo build --release --manifest-path panel/agent/Cargo.toml
-cargo build --release --manifest-path panel/backend/Cargo.toml
-cargo build --release --manifest-path panel/cli/Cargo.toml
-cd panel/frontend && npm install && npx vite build
-```
-
-Releases are built and published by `scripts/release.sh`. See [CONTRIBUTING.md](CONTRIBUTING.md)
-for the development setup inherited from DockPanel.
+The API answers the browser and keeps the data; the agent does the work on the system. They talk through a local socket, or over HTTPS for other servers.
 
 ## Documentation
 
-- [FEATURES.md](FEATURES.md) - Complete feature manifest
-- [CHANGELOG.md](CHANGELOG.md) - Version history
-- [docs/](docs/) - Getting started, guides, configuration (inherited from DockPanel)
-- [SECURITY.md](SECURITY.md) - Security model and vulnerability reporting
-- [CONTRIBUTING.md](CONTRIBUTING.md) - Development setup and PR process
+| | |
+|---|---|
+| [Getting started](docs/getting-started.md) | Install, first login, first site |
+| [Guides](docs/SUMMARY.md) | Databases, mail, Git Deploy, backups, security and more |
+| [Deploy with the API](docs/guides/deploy-with-the-api.md) | Drive the panel from a script or an assistant |
+| [API](docs/api-reference.md) · [Command line](docs/cli-reference.md) · [Configuration](docs/CONFIGURATION.md) | References |
+| [Disaster recovery](docs/guides/disaster-recovery.md) | Rebuild a server from an off-site archive |
+| [Troubleshooting](docs/troubleshooting.md) | When something does not work |
+| [Contributing](CONTRIBUTING.md) | Build it, test it, send a change |
 
-## License and source code (AGPL v3)
+## Origin and licence
 
-CyberHunter - Panel is free software: you can redistribute it and/or modify it under the terms
-of the GNU Affero General Public License v3 (see [LICENSE](LICENSE)). It is a modified version
-of [DockPanel](https://github.com/ovexro/dockpanel), also AGPL v3.
+openKeel is a fork of [DockPanel](https://github.com/ovexro/dockpanel), version 2.242.1, and much of what it does comes from there. It is a separate project, not affiliated with DockPanel. The `dockpanel` command, services and folders keep their name so that existing servers keep working.
 
-The source code is this repository. The corresponding source of each release is also attached
-to it as `cyberhunter-source.tar.gz`, listed in the same `checksums.txt` as the binaries:
-
-```
-https://github.com/MrTheSkream/cyberhunter-panel/releases/download/<tag>/cyberhunter-source.tar.gz
-```
-
-If you run a modified version of the panel for users over a network, the AGPL asks you to offer
-them its source as well.
+Free software under the [GNU AGPL v3](LICENSE), like DockPanel. The source of each release is attached to it. If you offer a modified version to others over a network, the licence asks you to share its source with them too.

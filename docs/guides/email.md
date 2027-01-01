@@ -18,11 +18,11 @@ If the connection times out, port 25 is blocked on your network.
 
 ## One-Click Install
 
-CyberHunter - Panel installs a complete mail server stack with one click.
+openKeel installs a complete mail server stack with one click.
 
 1. Go to **Mail** in the sidebar
 2. If the mail server is not installed, click **Install Mail Server**
-3. CyberHunter - Panel installs and configures:
+3. openKeel installs and configures:
    - **Postfix** -- SMTP server for sending and receiving email
    - **Dovecot** -- IMAP/POP3 server for reading email
    - **OpenDKIM** -- DKIM signing for email authentication
@@ -31,7 +31,7 @@ The installation takes about 30 seconds. It also opens the mail ports (25, 587, 
 110, 995) in the firewall, sets Postfix's HELO name from your panel domain, and hands Dovecot
 your Let's Encrypt certificate if the box has one.
 
-### One thing CyberHunter - Panel cannot do for you: reverse DNS
+### One thing openKeel cannot do for you: reverse DNS
 
 Set a **PTR record** for your server's IP, pointing at your mail hostname. Only whoever owns
 the IP can do this -- your hosting provider, usually under "reverse DNS" in their control
@@ -44,7 +44,7 @@ points on its own once everything else was correct.
 1. Go to **Mail** > **Domains**
 2. Click **Add Domain**
 3. Enter your domain name: `example.com`
-4. CyberHunter - Panel generates the DKIM keys and shows the DNS records you need to add
+4. openKeel generates the DKIM keys and shows the DNS records you need to add
 
 ## DNS Records
 
@@ -52,7 +52,7 @@ After adding a mail domain, you must add these DNS records at your domain regist
 
 **Read them from the panel, not from here.** Open the domain, go to the **DNS Records** tab, and copy each record - every field is copyable and each one is marked *published* or *missing* once you press **Verify DNS**. The values depend on your server's address and on the DKIM key generated for your domain, so a page like this one cannot state them without going stale.
 
-This guide used to spell the records out, and every one of them was wrong in some way by the time you read it: it named the DKIM selector `default` when CyberHunter - Panel has always used `dockpanel`, and it described the mail host as `mail.example.com` when the records CyberHunter - Panel publishes use the domain itself. Following it produced a DKIM record that could never verify.
+This guide used to spell the records out, and every one of them was wrong in some way by the time you read it: it named the DKIM selector `default` when openKeel has always used `dockpanel`, and it described the mail host as `mail.example.com` when the records openKeel publishes use the domain itself. Following it produced a DKIM record that could never verify.
 
 What the panel gives you, and why each one exists:
 
@@ -64,15 +64,15 @@ What the panel gives you, and why each one exists:
 | `TXT` (DKIM) | The public key receivers use to verify our signature. |
 | `TXT` (DMARC) | Tells receivers what to do when SPF or DKIM fails. |
 
-If CyberHunter - Panel manages the domain's DNS zone, these are created for you when you add the domain - there is nothing to copy.
+If openKeel manages the domain's DNS zone, these are created for you when you add the domain - there is nothing to copy.
 
 ### Checking them
 
-**Verify DNS** on the same tab checks that each record resolves *and points at this server*, rather than merely that something exists. A domain whose MX belongs to another provider is reported as such. See [What CyberHunter - Panel checks for you](prerequisites.md) for the full behaviour, including what happens when a lookup cannot be run at all.
+**Verify DNS** on the same tab checks that each record resolves *and points at this server*, rather than merely that something exists. A domain whose MX belongs to another provider is reported as such. See [What openKeel checks for you](prerequisites.md) for the full behaviour, including what happens when a lookup cannot be run at all.
 
 ### DMARC policy
 
-CyberHunter - Panel suggests `p=quarantine`, which asks receivers to flag suspicious mail. Once you have confirmed everything works, tightening it to `p=reject` (block spoofed email outright) is a change worth making by hand at your DNS provider.
+openKeel suggests `p=quarantine`, which asks receivers to flag suspicious mail. Once you have confirmed everything works, tightening it to `p=reject` (block spoofed email outright) is a change worth making by hand at your DNS provider.
 
 ## Create Mailboxes
 
@@ -114,7 +114,7 @@ Consequences worth knowing before you design around it:
 
 - Mailboxes **inside one domain** may send as each other, and as any address at
   that domain. They belong to the same customer, so this is not a boundary
-  CyberHunter - Panel tries to enforce -- if you need per-mailbox sender restrictions
+  openKeel tries to enforce -- if you need per-mailbox sender restrictions
   within a single domain, that is not something this provides.
 - You cannot use this server as an authenticated relay for a domain it does not
   host. If you need that, host the domain here or relay through a provider that
@@ -144,7 +144,7 @@ the box until the next mailbox change.
 Send a test email from the server:
 
 ```bash
-echo "Test from CyberHunter - Panel mail server" | mail -s "Test Email" recipient@gmail.com
+echo "Test from openKeel mail server" | mail -s "Test Email" recipient@gmail.com
 ```
 
 Or use the mail queue viewer in the panel (Mail > Queue) to monitor outgoing messages.
@@ -164,7 +164,7 @@ Send an email from an external account (Gmail, Outlook) to `user@example.com` an
 
 Press **Verify DNS** on the domain's DNS Records tab - that checks the records point at *this* server, which a raw lookup cannot tell you.
 
-To check by hand, substituting your own domain (and noting that CyberHunter - Panel's DKIM selector is `dockpanel`, not the `default` many guides assume):
+To check by hand, substituting your own domain (and noting that openKeel's DKIM selector is `dockpanel`, not the `default` many guides assume):
 
 - **MX**: `dig MX example.com +short`
 - **SPF**: `dig TXT example.com +short`

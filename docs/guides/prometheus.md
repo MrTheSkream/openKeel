@@ -1,6 +1,6 @@
 # Prometheus Metrics Endpoint
 
-CyberHunter - Panel can expose its operational metrics in [Prometheus exposition format](https://prometheus.io/docs/instrumenting/exposition_formats/) so external Prometheus, VictoriaMetrics, Grafana Agent, or any OpenMetrics-compatible scraper can consume them.
+openKeel can expose its operational metrics in [Prometheus exposition format](https://prometheus.io/docs/instrumenting/exposition_formats/) so external Prometheus, VictoriaMetrics, Grafana Agent, or any OpenMetrics-compatible scraper can consume them.
 
 The endpoint is **disabled by default** and gated by a scrape token. When disabled, the endpoint returns `404 Not Found` so a panel with metrics off does not advertise a scrape surface at all.
 
@@ -35,7 +35,7 @@ The token may also be sent as a query parameter (`?token=...`) for tools that ca
 
 ## Exposed metrics
 
-All metric names are part of CyberHunter - Panel's public API and will not be renamed between minor versions. Units follow Prometheus / Node Exporter conventions (`_percent`, `_mb`, `_celsius`, `_watts`).
+All metric names are part of openKeel's public API and will not be renamed between minor versions. Units follow Prometheus / Node Exporter conventions (`_percent`, `_mb`, `_celsius`, `_watts`).
 
 ### System resources (per server)
 
@@ -83,13 +83,13 @@ Emits `severity="none"` with value `0` when no alerts are firing, so scrapers ca
 |--------|------|--------|
 | `dockpanel_info` | gauge (always 1) | `version` |
 
-Use this to pivot a Grafana dashboard on CyberHunter - Panel version for upgrade cutovers.
+Use this to pivot a Grafana dashboard on openKeel version for upgrade cutovers.
 
 ## Pre-built Grafana dashboard
 
-A drop-in Grafana dashboard ships in the repo at [`dashboards/dockpanel-grafana.json`](https://github.com/ovexro/dockpanel/blob/main/dashboards/dockpanel-grafana.json). It covers:
+A drop-in Grafana dashboard ships in the repo at [`dashboards/openkeel-grafana.json`](https://github.com/MrTheSkream/openKeel/blob/main/dashboards/openkeel-grafana.json). It covers:
 
-- Header stats - CyberHunter - Panel version, servers reporting, sites, alerts firing by severity, GPUs reporting
+- Header stats - openKeel version, servers reporting, sites, alerts firing by severity, GPUs reporting
 - CPU / memory / disk timeseries per server (with thresholds at sensible levels)
 - Top servers by CPU and memory (bar gauges)
 - Sites by status (donut)
@@ -101,8 +101,8 @@ A `Server` template variable lets you focus on a single host or any subset.
 ### Import
 
 1. Grafana → **Dashboards** → **New** → **Import**
-2. Upload `dockpanel-grafana.json` (or paste its contents)
-3. Pick the Prometheus datasource that's scraping CyberHunter - Panel and click **Import**
+2. Upload `openkeel-grafana.json` (or paste its contents)
+3. Pick the Prometheus datasource that's scraping openKeel and click **Import**
 
 The dashboard's UID is `dockpanel-fleet` so direct links from your runbooks stay stable across re-imports.
 
@@ -123,7 +123,7 @@ sum(dockpanel_alerts_firing{severity!="none"})
 
 ## Why the data is 30s stale
 
-Every scrape reads the latest row from the metrics tables written by the 30-second metrics collector. CyberHunter - Panel does **not** re-poll agents per scrape - that would make metrics expensive to collect and skew the existing collection cadence used for the dashboard charts. Prometheus default scrape intervals (15-60s) are well within this staleness window.
+Every scrape reads the latest row from the metrics tables written by the 30-second metrics collector. openKeel does **not** re-poll agents per scrape - that would make metrics expensive to collect and skew the existing collection cadence used for the dashboard charts. Prometheus default scrape intervals (15-60s) are well within this staleness window.
 
 ## Troubleshooting
 

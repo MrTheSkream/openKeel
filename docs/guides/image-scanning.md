@@ -1,13 +1,13 @@
 # Image Vulnerability Scanning
 
-CyberHunter - Panel can scan every Docker app's image against Anchore's [grype](https://github.com/anchore/grype) vulnerability database, surface a severity badge next to each app, and optionally refuse deploys on images that exceed a CVE threshold.
+openKeel can scan every Docker app's image against Anchore's [grype](https://github.com/anchore/grype) vulnerability database, surface a severity badge next to each app, and optionally refuse deploys on images that exceed a CVE threshold.
 
 Scanning is **disabled by default**. Existing installs see no behaviour change after upgrade - admins opt in from the Settings UI.
 
 ## Enable
 
 1. Go to **Settings → Services → Image Vulnerability Scanning**.
-2. Click **Install Scanner**. CyberHunter - Panel downloads grype (~70 MB) into `/var/lib/dockpanel/scanners/`, primes the CVE database, and registers it with the agent. This is self-contained - nothing is written to `/usr/local/bin`, and the database lives inside the agent's sandbox.
+2. Click **Install Scanner**. openKeel downloads grype (~70 MB) into `/var/lib/dockpanel/scanners/`, primes the CVE database, and registers it with the agent. This is self-contained - nothing is written to `/usr/local/bin`, and the database lives inside the agent's sandbox.
 3. *(Optional)* Toggle **Enable scheduled scans** to let the background sweeper rescan every running app's image at the configured interval (default 24 h, range 1 – 720).
 4. *(Optional)* Toggle **Scan on deploy** and pick a **Deploy-gate threshold** - `kev` (actively exploited, CISA KEV catalog), `critical`, `high`, or `medium`. Leave at `none` to observe without blocking.
 

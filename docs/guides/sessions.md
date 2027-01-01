@@ -1,6 +1,6 @@
 # Sessions Guide
 
-CyberHunter - Panel tracks active login sessions and provides per-session revocation and a
+openKeel tracks active login sessions and provides per-session revocation and a
 GDPR data export.
 
 ## View Active Sessions
@@ -14,7 +14,7 @@ GDPR data export.
    - **Last seen**: when the session was last used
    - **This device**: a badge on the session you are currently using
 
-There is no location column. CyberHunter - Panel does not geolocate sessions and stores no
+There is no location column. openKeel does not geolocate sessions and stores no
 country, city or coordinates.
 
 ## Revoke a Session
@@ -64,7 +64,7 @@ retained separately under their own retention settings.
   in memory
 - **Suspension**: suspending an account revokes its sessions at the same time
 
-CyberHunter - Panel does **not** bind a session to its originating IP, and does not limit
+openKeel does **not** bind a session to its originating IP, and does not limit
 the number of concurrent sessions per user. Earlier versions of this guide said
 it did; no such setting has ever existed.
 

@@ -1,6 +1,6 @@
 # API Reference
 
-CyberHunter - Panel exposes 840 REST endpoints (545 backend + 295 agent) across 50+ categories - the figure derived from the two routers in `FEATURES.md` §Verified Metrics, which owns it. The tables below document the commonly used subset, not every route. All endpoints except `/api/health`, `/api/branding`, `/api/auth/setup-status`, and `/api/auth/login` require authentication.
+openKeel exposes 840 REST endpoints (545 backend + 295 agent) across 50+ categories - the figure derived from the two routers in `FEATURES.md` §Verified Metrics, which owns it. The tables below document the commonly used subset, not every route. All endpoints except `/api/health`, `/api/branding`, `/api/auth/setup-status`, and `/api/auth/login` require authentication.
 
 ## Authentication
 
@@ -150,8 +150,8 @@ Delete site and all associated resources (database containers, nginx config, SSL
 
 | Value | Meaning |
 |-------|---------|
-| `dockpanel` | Issued by Let's Encrypt, so CyberHunter - Panel issued it and renews it |
-| `foreign` | Issued by somebody else; `issuer` names them, and CyberHunter - Panel will not renew it |
+| `dockpanel` | Issued by Let's Encrypt, so openKeel issued it and renews it |
+| `foreign` | Issued by somebody else; `issuer` names them, and openKeel will not renew it |
 | `unknown` | No answer to act on - the agent was unreachable, or the site is served by a certificate stored under its zone's name rather than its own |
 
 ⛔ `unknown` must never be rendered as a CA name. It is what an unreachable agent
@@ -1085,7 +1085,7 @@ against that release's `checksums.txt` *before* installing it, swaps it in by
 rename, restarts itself, and rolls back to the previous binary if the new one
 does not come up. The result is written to
 `/var/lib/dockpanel/last-agent-update.json` on the member. A server that is
-itself a full CyberHunter - Panel install runs the ordinary `update.sh` flow instead.
+itself a full openKeel install runs the ordinary `update.sh` flow instead.
 
 A member counts as updated only when its `/health` reports the target version.
 Nothing infers success from an exit status or from the agent's own claim - up to
@@ -1153,7 +1153,7 @@ Note: distinct from `/system/updates/*` (OS-package apt-get mgmt).
 ## Configuration Drift (v2.13.0, Phase 4 W5)
 
 Read-only report answering "is my fleet's operational posture consistent?".
-Because CyberHunter - Panel is a single hub DB + thin agents, every server's declared
+Because openKeel is a single hub DB + thin agents, every server's declared
 config already lives centrally keyed by `server_id`, so this is a **local
 cross-server diff** - no remote agent call, and an offline member is still
 comparable. Computed on demand (no background scan). Admin only.
@@ -1180,5 +1180,5 @@ Secret-bearing fields (`notify_slack_url`, `notify_discord_url`) are compared by
 
 **Report only.** Reconcile (push a source-of-truth server's config to the
 others) is deliberately not in this release - it is cross-server mutation with no
-existing transport, and CyberHunter - Panel keeps that surface explicit. Comparing a
+existing transport, and openKeel keeps that surface explicit. Comparing a
 member's live on-box state against its declared config is likewise a later leg.

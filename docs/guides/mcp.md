@@ -6,9 +6,7 @@ an operator sees in the panel, reachable by an agent over Streamable HTTP.
 
 **v1 is read-only. Zero mutating or destructive tools.** Every call is a thin
 proxy onto the existing REST API - no new business logic, no new permissions
-model. Mutating tools are planned for a later release, gated behind an
-explicit confirmation model; see [FEATURES.md](https://github.com/ovexro/dockpanel/blob/main/FEATURES.md)
-for the roadmap.
+model.
 
 ## Concepts
 

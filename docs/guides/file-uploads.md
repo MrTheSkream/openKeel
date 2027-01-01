@@ -28,11 +28,7 @@ agent, so both would have to change together.
 **You are told before you spend the upload.** Since v2.137.0 the browser checks
 the size first and names the limit, and if a request does reach the server
 oversize the server answers with the same sentence instead of an unreadable
-`413`. Two larger numbers used to sit in the code - 100 MB in the panel, 50 MB
-in the agent - and neither could ever fire, so the panel advertised a limit
-forty times the one it enforced and then refused in silence. That was
-[issue #121](https://github.com/ovexro/dockpanel/issues/121); both numbers now
-read 1.5 MB.
+`413`.
 
 ## Other upload limits, and which is which
 

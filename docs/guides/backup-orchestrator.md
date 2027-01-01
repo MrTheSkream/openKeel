@@ -20,7 +20,7 @@ The fastest way to get started is the one-click preset.
 
 1. Go to **Backup Orchestrator** in the sidebar
 2. Click **Protect Everything**
-3. CyberHunter - Panel creates a policy that backs up all sites, databases, app data, mail and DNS daily at 2 AM, keeps 7 days of history, and verifies each backup after creation. Mail and DNS are only included for an administrator.
+3. openKeel creates a policy that backs up all sites, databases, app data, mail and DNS daily at 2 AM, keeps 7 days of history, and verifies each backup after creation. Mail and DNS are only included for an administrator.
 
 ## Creating Backup Policies
 
@@ -273,7 +273,7 @@ Add a destination under **Backup Manager** > **Destinations**, then select it on
 > sudo install -m 600 -o root -g root ~/.ssh/backup_key /etc/dockpanel/sftp-keys/backup.key
 > ```
 
-A policy with no destination writes its archives to this server's own disk and nowhere else. CyberHunter - Panel says so on the Backup Manager overview rather than leaving you to discover it - see [What CyberHunter - Panel checks for you](prerequisites.md).
+A policy with no destination writes its archives to this server's own disk and nowhere else. openKeel says so on the Backup Manager overview rather than leaving you to discover it - see [What openKeel checks for you](prerequisites.md).
 
 > **Retention off-site covers site archives and database dumps, on S3 and SFTP.** After each upload the panel keeps the newest copies at the destination, up to the policy's retention count, and deletes older ones. Only files named exactly `<site or database>-<YYYYMMDD-HHMMSS><extension>` are ever deleted, so other files in the bucket or directory are left alone. Retention is skipped, and reported in the policy's run history, when two resources share a name (the same domain on two servers, or the same database name for two owners). App data archives follow the same rule, per volume or bind mount: only `<app>-<v|b>-<name>-<YYYYMMDD-HHMMSS>.tar.gz` and `.tar.gz.enc` of that exact target are ever deleted, and retention is skipped and reported when the same name is also used by another server or by a site. Mail and DNS files follow it too: per mailbox (`mail-<domain>-<local part>-`), per zone (`dns-zone-<zone>-`), and for `mailcfg-` and `dns-snapshot-<backend>-`; retention is skipped and reported when another server writes the same names (the mail config or DNS snapshot of a second server sent to the same destination, or the same mailbox or zone on two servers).
 

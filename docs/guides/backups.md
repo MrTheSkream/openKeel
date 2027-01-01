@@ -32,7 +32,7 @@ The site's Nginx configuration is not in the tarball; the panel rewrites it from
 .dockpanel-backup/db/*.sql.gz    one compressed dump per database
 ```
 
-The `.dockpanel-backup` directory is CyberHunter - Panel's own; it is extracted separately during a restore
+The `.dockpanel-backup` directory is openKeel's own; it is extracted separately during a restore
 and never lands in your document root.
 
 A database that could not be dumped is **not** silently skipped: the backup reports which ones are
@@ -93,7 +93,7 @@ Scheduled backups run in the background. The backup scheduler checks for pending
 
 ## Configure S3 / Remote Destination
 
-Store backups off-server for disaster recovery. CyberHunter - Panel supports any S3-compatible storage (AWS S3, Backblaze B2, MinIO, Wasabi, DigitalOcean Spaces, etc.).
+Store backups off-server for disaster recovery. openKeel supports any S3-compatible storage (AWS S3, Backblaze B2, MinIO, Wasabi, DigitalOcean Spaces, etc.).
 
 1. Go to **Backup Manager** > **Destinations**
 2. Click **Add Destination**
@@ -187,7 +187,7 @@ Click the delete icon next to any backup in the list.
 
 ## Database Backups
 
-CyberHunter - Panel runs an automatic daily database backup cron job for the panel's own PostgreSQL database:
+openKeel runs an automatic daily database backup cron job for the panel's own PostgreSQL database:
 
 - **Schedule**: Daily at 3:00 AM server time (crontab line `0 3 * * *`, running
   `/opt/dockpanel/scripts/db-backup.sh`, installed by `setup.sh`)

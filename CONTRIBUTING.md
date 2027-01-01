@@ -1,37 +1,34 @@
-# Contributing to CyberHunter - Panel
+# Contributing
 
-Thanks for your interest in contributing! This guide covers development setup, code style, and the PR process.
+Bug reports, ideas and changes are welcome. For a security problem, do not open an issue: follow [SECURITY.md](SECURITY.md).
 
-## Development Setup
+## What is where
 
-### Prerequisites
+```
+panel/
+  agent/      Rust. Runs as root on each server: Docker, nginx, certificates, files, terminal
+  backend/    Rust. The API: accounts, database, schedules, several servers
+  cli/        Rust. The `dockpanel` command
+  mcp/        Rust. Read-only MCP server
+  frontend/   React 19, TypeScript, Tailwind 4
+docs/         Guides and references
+scripts/      Install, update, uninstall, release
+tests/        Shell suites (see below)
+```
 
-- **Rust 1.94+**: `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`
-- **Node.js 20+**: For building the frontend
-- **Docker**: For running PostgreSQL locally
-- **Build tools**: `build-essential cmake pkg-config` (Ubuntu/Debian) or `gcc gcc-c++ cmake make` (RHEL/Fedora)
+## Build it
 
-### Getting Started
+You need Rust 1.94 or newer, Node.js 22, Docker, and `build-essential cmake pkg-config`.
 
 ```bash
-git clone https://github.com/MrTheSkream/cyberhunter-panel.git
-cd cyberhunter-panel
+git clone https://github.com/MrTheSkream/openKeel.git
+cd openKeel
 
-# Enable the repo's git hooks (secrets scan, version consistency,
-# npm audit + cargo audit). See scripts/hooks/README.md.
-git config core.hooksPath scripts/hooks
-cargo install cargo-audit   # otherwise the Rust half of the audit gate only warns
+docker run -d --name openkeel-db -p 127.0.0.1:5450:5432 \
+  -e POSTGRES_USER=dockpanel -e POSTGRES_PASSWORD=dockpanel -e POSTGRES_DB=dockpanel postgres:16
 
-# Start PostgreSQL
-docker run -d --name dockpanel-postgres \
-  -e POSTGRES_USER=dockpanel \
-  -e POSTGRES_PASSWORD=dockpanel \
-  -e POSTGRES_DB=dockpanel \
-  -p 5450:5432 postgres:16
-
-# Create config
 sudo mkdir -p /etc/dockpanel
-cat <<EOF | sudo tee /etc/dockpanel/api.env
+sudo tee /etc/dockpanel/api.env >/dev/null <<EOF
 DATABASE_URL=postgresql://dockpanel:dockpanel@127.0.0.1:5450/dockpanel
 JWT_SECRET=$(openssl rand -hex 32)
 AGENT_SOCKET=/var/run/dockpanel/agent.sock
@@ -39,76 +36,33 @@ AGENT_TOKEN=$(uuidgen)
 LISTEN_ADDR=127.0.0.1:3080
 EOF
 
-# Build everything
 cargo build --release --manifest-path panel/agent/Cargo.toml
 cargo build --release --manifest-path panel/backend/Cargo.toml
-cargo build --release --manifest-path panel/cli/Cargo.toml
-cd panel/frontend && npm install && npx vite build && cd ../..
-
-# Run (agent needs root for system operations)
-sudo ./panel/agent/target/release/dockpanel-agent &
-./panel/backend/target/release/dockpanel-api &
-cd panel/frontend && npm run dev
+cd panel/frontend && npm ci && npm run dev
 ```
 
-The frontend dev server proxies `/api` to `127.0.0.1:3080` (see `panel/frontend/vite.config.ts`).
+The agent changes the machine it runs on: nginx, the firewall, packages. Use a virtual machine, not your computer. The development server sends `/api` to `127.0.0.1:3080`.
 
-## Architecture
+## Test it
 
-```
-panel/
-├── agent/       # Rust - host-level operations (Docker, Nginx, SSL, terminal)
-│   ├── src/routes/     # HTTP endpoint handlers (39 files)
-│   └── src/services/   # Business logic (40 files)
-├── backend/     # Rust - API server, auth, DB, multi-server dispatch
-│   ├── src/routes/     # REST endpoints (62 files)
-│   ├── src/services/   # Background tasks (36 files)
-│   └── migrations/     # SQL migrations (138 files)
-├── cli/         # Rust - CLI tool (clap-based)
-│   └── src/commands/   # Subcommand handlers (11 files)
-└── frontend/    # React 19 + TypeScript + Tailwind 4
-    └── src/pages/      # Lazy-loaded page components (52 files)
+```bash
+cargo test --manifest-path panel/agent/Cargo.toml      # and backend, cli, mcp
+cd panel/frontend && npm run build
+bash tests/run.sh                                      # the shell suites that need no server
 ```
 
-**Agent** handles host-level operations: Docker, Nginx config, SSL certificates, file system, terminal (PTY), backups. Runs as root. Communicates via Unix socket (local) or HTTPS (remote servers).
+`tests/run.sh` reads the source and runs the scripts on temporary folders. Suites that need a real panel are left out, as are the ones listed in `tests/known-stale.txt`: they describe code that has moved since and wait to be rewritten.
 
-**Backend** handles coordination: auth (JWT + 2FA), PostgreSQL persistence, multi-server agent dispatch, background services (alerts, monitoring, auto-healing, scheduled backups/deploys). Runs as unprivileged user.
+GitHub runs all of this on every push.
 
-**Frontend** is a React SPA with lazy-loaded pages. Each major feature maps to a page file in `src/pages/`.
+## Rules worth knowing
 
-## Code Style
+- **Never edit a migration that was released.** Their checksums are verified at startup, and a changed file stops the panel. Add a new one.
+- **Keep the names on the server.** `dockpanel` in paths, services and commands, `cyberhunter` in a few file names and backup archives: servers in use depend on them.
+- Run `cargo fmt` on what you touch, and keep TypeScript strict.
+- One subject per change. Say what it does, why, and how you checked it.
+- Interface, comments and documentation are in English, in plain words.
 
-- **Rust**: Edition 2024. Run `cargo fmt` before committing. `cargo clippy` warnings should be addressed.
-- **TypeScript**: Strict mode enabled. Minimize `as any` casts. No `console.log` in production code (use `logger.ts`).
-- **SQL migrations**: Use `IF NOT EXISTS` / `IF EXISTS` where possible. Timestamp prefix format: `YYYYMMDDHHMMSS_description.sql`.
+## Report a bug
 
-## Making Changes
-
-1. **Fork and branch**: Create a feature branch from `main`.
-2. **Read before editing**: Understand existing code before modifying. Check `FEATURES.md` for the feature manifest.
-3. **Keep it focused**: One feature or fix per PR. Don't bundle unrelated changes.
-4. **Build all crates**: Changes to shared types or agent routes may affect multiple crates.
-5. **Test manually**: Run the panel locally and verify your changes work end-to-end.
-
-## Pull Request Process
-
-1. Describe what the PR does and why.
-2. List any new environment variables, migrations, or dependencies.
-3. Confirm you've built and tested locally.
-4. Keep PRs reasonably sized - large PRs are harder to review.
-
-## Filing Issues
-
-- **Bug reports**: Include OS, CyberHunter - Panel version, steps to reproduce, and relevant logs (`journalctl -u dockpanel-api -n 50`).
-- **Feature requests**: Describe the use case, not just the solution.
-
-## Key Files
-
-| What | Where |
-|------|-------|
-| Feature manifest | `FEATURES.md` |
-| API config | `panel/backend/src/config.rs` |
-| Agent startup | `panel/agent/src/main.rs` |
-| API startup | `panel/backend/src/main.rs` |
-| DB schema | `panel/backend/migrations/` |
-| Frontend routes | `panel/frontend/src/main.tsx` |
+Give the version, your system, what you did, what happened, and the logs: `journalctl -u dockpanel-api -u dockpanel-agent -n 100`. Remove domains, addresses and keys first.

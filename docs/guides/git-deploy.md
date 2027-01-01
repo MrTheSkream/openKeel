@@ -2,7 +2,7 @@
 
 ## Overview
 
-Git Deploy lets you push code to a Git repository and have CyberHunter - Panel automatically build and deploy it. The pipeline supports:
+Git Deploy lets you push code to a Git repository and have openKeel automatically build and deploy it. The pipeline supports:
 
 - **Webhook-triggered deploys** from GitHub, GitLab, or any Git provider
 - **Nixpacks auto-detection** for 30+ languages (no Dockerfile needed)
@@ -21,12 +21,12 @@ Git Deploy lets you push code to a Git repository and have CyberHunter - Panel a
    - **Branch**: `main`
    - **Port**: The port your app listens on (e.g., `3000`)
    - **Domain** (optional): `app.example.com` for auto reverse proxy + SSL
-   - **HTTPS**: plain HTTP, a Let's Encrypt certificate CyberHunter - Panel orders for
+   - **HTTPS**: plain HTTP, a Let's Encrypt certificate openKeel orders for
      you, or a certificate you already registered under Monitoring →
      Certificates - see below
 4. Click **Create**
 
-CyberHunter - Panel will clone the repository, detect the build method, build a Docker image, and start the container.
+openKeel will clone the repository, detect the build method, build a Docker image, and start the container.
 
 ### Serving a registered certificate instead of Let's Encrypt
 
@@ -148,18 +148,18 @@ Webhooks trigger automatic deploys when you push to your repository.
 
 ### GitHub
 
-1. In CyberHunter - Panel, open your Git Deploy and copy the **Webhook URL** (shown after creation)
+1. In openKeel, open your Git Deploy and copy the **Webhook URL** (shown after creation)
 2. In GitHub, go to your repository > **Settings** > **Webhooks** > **Add webhook**
 3. Configure:
-   - **Payload URL**: Paste the webhook URL from CyberHunter - Panel
+   - **Payload URL**: Paste the webhook URL from openKeel
    - **Content type**: `application/json`
-   - **Secret**: Leave empty (CyberHunter - Panel validates by repository URL)
+   - **Secret**: Leave empty (openKeel validates by repository URL)
    - **Events**: Select "Just the push event"
 4. Click **Add webhook**
 
 ### GitLab
 
-1. Copy the webhook URL from CyberHunter - Panel
+1. Copy the webhook URL from openKeel
 2. In GitLab, go to your project > **Settings** > **Webhooks**
 3. Configure:
    - **URL**: Paste the webhook URL
@@ -244,7 +244,7 @@ before you rely on it surviving a redeploy.
 ### How it works
 
 - **Container paths only.** You declare where the app writes *inside the
-  container* - `/data`, not a host path. CyberHunter - Panel manages the host location
+  container* - `/data`, not a host path. openKeel manages the host location
   for you, under its own data directory, one subdirectory per deploy per
   declared path. There is no field for the host side, and there does not need
   to be one.
@@ -499,21 +499,21 @@ pushed. The panel withholds the links, and the agent refuses them for a preview.
 
 ## Nixpacks Auto-Detection
 
-CyberHunter - Panel uses [Nixpacks](https://nixpacks.com) to automatically detect your app's language and build it into an optimized Docker image -- no Dockerfile required.
+openKeel uses [Nixpacks](https://nixpacks.com) to automatically detect your app's language and build it into an optimized Docker image -- no Dockerfile required.
 
 Supported languages include: Node.js, Python, Go, Rust, Ruby, PHP, Java, .NET, Elixir, Haskell, Crystal, Dart, Swift, Zig, and more (30+ total).
 
 The build pipeline tries methods in this order:
 
-1. **Nixpacks** -- Auto-detect language from project files (`package.json`, `requirements.txt`, `go.mod`, etc.)
-2. **Auto-detect fallback** -- Built-in detection for 6 common languages
-3. **Dockerfile** -- If a `Dockerfile` is present in the repository root
+1. **Dockerfile**: when the repository has one, it is always used
+2. **Nixpacks**: detects the language from project files (`package.json`, `requirements.txt`, `go.mod`, etc.)
+3. **Built-in detection**: a fallback for 6 common languages
 
 The build method used is tracked per deployment in the deploy history.
 
 ### Customizing the Build
 
-If Nixpacks does not detect your app correctly, add a `Dockerfile` to your repository root and CyberHunter - Panel will use it instead.
+If Nixpacks does not detect your app correctly, add a `Dockerfile` to your repository root and openKeel will use it instead.
 
 For Nixpacks-specific customization, add a `nixpacks.toml` to your repository:
 
@@ -537,7 +537,7 @@ Preview environments let you deploy branches for testing before merging.
 1. Create a Git Deploy for your main branch
 2. Configure **preview_ttl_hours** (e.g., `72` for 3-day TTL)
 3. Push to a feature branch and trigger the webhook
-4. CyberHunter - Panel creates a preview deployment on an auto-assigned port
+4. openKeel creates a preview deployment on an auto-assigned port
 5. Access it at `preview-branch-name.example.com` or via the assigned port
 6. After the TTL expires, the preview is automatically cleaned up
 
@@ -594,7 +594,7 @@ Every deployment is tracked in the deploy history with a build hash and timestam
 3. Find the version you want to roll back to
 4. Click **Rollback**
 
-CyberHunter - Panel performs a blue-green rollback: it starts the old version in a new container, verifies the health check, and switches traffic -- the same zero-downtime process as a forward deploy.
+openKeel performs a blue-green rollback: it starts the old version in a new container, verifies the health check, and switches traffic -- the same zero-downtime process as a forward deploy.
 
 The environment variables go back with the image: each deployment saves the variables it ran with, encrypted, and a rollback restores them on the container and on the deployment's settings. A deployment made before this was introduced has no saved variables, so rolling back to it keeps the current ones and the rollback log says so.
 
