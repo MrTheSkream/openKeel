@@ -82,7 +82,7 @@ The complete list, and what it does not do: **[Features](FEATURES.md)**.
 You need a fresh **Ubuntu 22.04 or 24.04** server (x86_64), root access and 2 GB of memory to be comfortable. Nothing is compiled on your server.
 
 ```bash
-TAG=v3.1.0-rc.15
+TAG=v3.1.0-rc.16
 curl -fsSLO https://github.com/MrTheSkream/openKeel/releases/download/$TAG/install.sh
 sudo DOCKPANEL_VERSION=$TAG bash install.sh
 ```

@@ -212,7 +212,7 @@ export function shell(line: string): string {
     free: `               total        used\nMem:           ${s.mem_total_mb}M       ${s.mem_used_mb}M\nSwap:           2048M         96M`,
     df: "Filesystem      Size  Used Avail Use% Mounted on\n/dev/sda1       193G   71G  122G  37% /",
     docker: "CONTAINER ID   IMAGE                    STATUS       NAMES\n" + apps.map((a) => `${a.container_id}   ${a.image.padEnd(24)} Up 9 days    ${a.name}`).join("\n"),
-    dockpanel: rest[0] === "sites" ? "shop.example.com   php 8.4   ssl   203.0.113.11\nblog.example.com   php 8.4   ssl   203.0.113.10\ndocs.example.org   static    ssl   203.0.113.12" : "dockpanel 3.1.0-rc.15",
+    dockpanel: rest[0] === "sites" ? "shop.example.com   php 8.4   ssl   203.0.113.11\nblog.example.com   php 8.4   ssl   203.0.113.10\ndocs.example.org   static    ssl   203.0.113.12" : "dockpanel 3.1.0-rc.16",
     echo: rest.join(" "),
   };
   return !cmd ? "" : out[cmd] ?? `${cmd}: not available in the demo (try help)`;

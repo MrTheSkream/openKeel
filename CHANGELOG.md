@@ -76,5 +76,6 @@ First version of the fork.
 - Disaster recovery of the panel itself from an encrypted off-site archive.
 - A certificate for each `mail.<domain>`, and port 465.
 
+[3.1.0-rc.16]: https://github.com/MrTheSkream/openKeel/releases/tag/v3.1.0-rc.16
 [3.1.0-rc.15]: https://github.com/MrTheSkream/openKeel/releases/tag/v3.1.0-rc.15
 [3.0.0]: https://github.com/MrTheSkream/openKeel/commits/main

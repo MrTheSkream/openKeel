@@ -44,7 +44,7 @@ La liste complète, et ce qu'il ne fait pas : **[Features](FEATURES.md)**.
 Il faut un serveur **Ubuntu 22.04 ou 24.04** neuf (x86_64), un accès root et 2 Go de mémoire pour être à l'aise. Rien n'est compilé sur votre serveur.
 
 ```bash
-TAG=v3.1.0-rc.15
+TAG=v3.1.0-rc.16
 curl -fsSLO https://github.com/MrTheSkream/openKeel/releases/download/$TAG/install.sh
 sudo DOCKPANEL_VERSION=$TAG bash install.sh
 ```

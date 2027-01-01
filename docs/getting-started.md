@@ -39,7 +39,7 @@ The installer:
 Nothing is compiled on the server. To install a specific version, pre-releases included:
 
 ```bash
-TAG=v3.1.0-rc.15        # any tag from the Releases page
+TAG=v3.1.0-rc.16        # any tag from the Releases page
 curl -fsSLO https://github.com/MrTheSkream/openKeel/releases/download/$TAG/install.sh
 sudo DOCKPANEL_VERSION=$TAG bash install.sh
 ```
