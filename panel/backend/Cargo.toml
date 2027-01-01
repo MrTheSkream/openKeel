@@ -1,6 +1,6 @@
 [package]
 name = "dockpanel-api"
-version = "3.1.0-rc.14"
+version = "3.1.0-rc.15"
 license = "AGPL-3.0-only"
 edition = "2024"
 
@@ -56,7 +56,7 @@ url = "2"
 serde_yaml_ng = "0.10"
 hkdf = "0.12"
 zeroize = { version = "1", features = ["derive"] }
-# Lot 2: off-site disaster recovery archives, encrypted in flux to an X25519
+# Batch 2: off-site disaster recovery archives, encrypted in flux to an X25519
 # recipient (the operator's recovery key). Exact version: the API moved between
 # 0.10, 0.11 and 0.12. No feature: no plugin, no ssh, no async.
 age = { version = "=0.11.5", default-features = false }

@@ -1,9 +1,9 @@
 [package]
 name = "dockpanel-mcp"
-version = "3.1.0-rc.14"
+version = "3.1.0-rc.15"
 license = "AGPL-3.0-only"
 edition = "2024"
-description = "MCP server exposing read-only CyberHunter - Panel introspection to AI agents"
+description = "MCP server exposing read-only openKeel introspection to AI agents"
 
 [[bin]]
 name = "dockpanel-mcp"
